@@ -36,7 +36,7 @@ export default function PublicFooter({ onNavigate }) {
   }
 
   return (
-    <footer className="border-t border-brand-border bg-white text-brand-text">
+    <footer className="border-t border-brand-border bg-brand-cream text-brand-text">
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-3 sm:col-span-2 lg:col-span-1">
@@ -123,7 +123,7 @@ export default function PublicFooter({ onNavigate }) {
 
         <div className="mt-10 flex flex-col gap-2 border-t border-brand-border pt-6 text-xs text-brand-muted sm:flex-row sm:items-center sm:justify-between">
           <p>© {CURRENT_YEAR} ShareBite. All rights reserved.</p>
-          <p>Share More. Waste Less.</p>
+          <p>Connect. Share. Nourish.</p>
         </div>
       </div>
     </footer>

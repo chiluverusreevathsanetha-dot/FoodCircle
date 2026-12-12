@@ -109,9 +109,9 @@ export default function AboutPage() {
               <Card
                 key={problem.title}
                 hoverable
-                className="border-amber-200/70 bg-amber-50/20 transition-transform duration-300 hover:-translate-y-1"
+                className="border-brand-forest/15 bg-brand-yellow/35 transition-transform duration-300 hover:-translate-y-1"
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-brand-accent">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-yellow text-brand-forest">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </div>
                 <h3 className="mt-4 text-base font-semibold text-brand-text">
@@ -396,18 +396,18 @@ export default function AboutPage() {
 
       {/* Call to Action */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
-        <div className="rounded-3xl bg-brand-primary px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16">
+        <div className="rounded-3xl bg-brand-forest px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16">
           <div className="mx-auto max-w-3xl text-center space-y-5">
             <Badge
               variant="warning"
-              className="bg-white/15 text-white ring-white/25"
+              className="bg-brand-yellow text-brand-forest ring-0"
             >
-              Rescue Food. Connect Communities. Reduce Waste.
+              Connect. Share. Nourish.
             </Badge>
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
+            <h2 className="font-display-hand text-3xl font-bold tracking-tight sm:text-4xl">
               Ready to Start Rescuing Food Together?
             </h2>
-            <p className="text-base text-green-100 sm:text-lg">
+            <p className="text-base text-brand-sage sm:text-lg">
               Publish surplus food availability or discover nearby donations tailored to your organization’s requirements.
             </p>
             <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
@@ -423,8 +423,8 @@ export default function AboutPage() {
                 variant="outline"
                 size="lg"
                 leftIcon={<Search className="h-4 w-4" />}
-                onClick={() => navigate('/receiver/discover')}
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                onClick={() => navigate('/browse')}
+                className="border-white/30 bg-white/10 text-white hover:bg-white/20 hover:border-white"
               >
                 Find Food
               </Button>

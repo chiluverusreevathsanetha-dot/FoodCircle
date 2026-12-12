@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { ArrowRight, Menu } from 'lucide-react'
+import { Menu } from 'lucide-react'
 import { Button } from '../common'
 import BrandLogo from './BrandLogo.jsx'
 import MobileNavigation from './MobileNavigation.jsx'
 import { isNavItemActive, PUBLIC_NAV_LINKS } from './navConfig.js'
 
 /**
- * Responsive top navigation bar for public ShareBite pages.
+ * Community-focused sticky top navigation bar matching the warm cream and green theme.
  */
 export default function PublicNavbar({
   currentPath = '/',
@@ -26,26 +26,27 @@ export default function PublicNavbar({
 
   return (
     <>
-      <header className="sticky top-0 z-40 border-b border-brand-border bg-white/95 backdrop-blur-sm">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-40 border-b border-brand-border/80 bg-brand-cream/95 backdrop-blur-md">
+        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <BrandLogo onClick={onNavigate ? (path) => onNavigate(path) : undefined} />
 
           <nav
             aria-label="Primary navigation"
-            className="hidden md:flex items-center gap-1"
+            className="hidden md:flex items-center gap-7"
           >
             {links.map((item) => {
-              const active = isNavItemActive(item.path, currentPath)
+              const active =
+                !item.path.includes('#') && isNavItemActive(item.path, currentPath)
               return (
                 <a
                   key={item.key || item.path}
                   href={item.path}
                   onClick={(event) => handleLinkClick(event, item.path, item)}
                   aria-current={active ? 'page' : undefined}
-                  className={`rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                  className={`relative py-1.5 text-sm font-semibold transition-colors ${
                     active
-                      ? 'bg-brand-light text-brand-primary'
-                      : 'text-brand-text hover:bg-brand-surface hover:text-brand-primary'
+                      ? 'text-brand-forest after:absolute after:inset-x-0 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-brand-primary'
+                      : 'text-brand-muted hover:text-brand-forest'
                   }`}
                 >
                   {item.label}
@@ -54,18 +55,17 @@ export default function PublicNavbar({
             })}
           </nav>
 
-          <div className="hidden md:flex items-center gap-2.5">
-            <a
-              href={loginPath}
-              onClick={(event) => handleLinkClick(event, loginPath)}
-              className="rounded-xl px-3.5 py-2 text-sm font-medium text-brand-text transition-colors hover:bg-brand-surface hover:text-brand-primary"
+          <div className="hidden md:flex items-center gap-3">
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => onNavigate?.(loginPath)}
             >
               Login
-            </a>
+            </Button>
             <Button
               variant="primary"
               size="md"
-              rightIcon={<ArrowRight className="h-4 w-4" />}
               onClick={() => onNavigate?.(getStartedPath)}
             >
               Sign Up
@@ -77,7 +77,7 @@ export default function PublicNavbar({
             onClick={() => setMobileOpen(true)}
             aria-label="Open menu"
             aria-expanded={mobileOpen}
-            className="inline-flex items-center justify-center rounded-xl border border-brand-border p-2 text-brand-text hover:bg-brand-surface md:hidden cursor-pointer"
+            className="inline-flex items-center justify-center rounded-full border border-brand-border bg-white p-2.5 text-brand-forest hover:bg-brand-sage md:hidden cursor-pointer"
           >
             <Menu className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -92,7 +92,7 @@ export default function PublicNavbar({
         currentPath={currentPath}
         onNavigate={onNavigate}
         footerActions={
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             <Button
               variant="outline"
               fullWidth
@@ -106,7 +106,6 @@ export default function PublicNavbar({
             <Button
               variant="primary"
               fullWidth
-              rightIcon={<ArrowRight className="h-4 w-4" />}
               onClick={() => {
                 onNavigate?.(getStartedPath)
                 setMobileOpen(false)

@@ -2,27 +2,27 @@ import { Loader2 } from 'lucide-react'
 
 const VARIANT_CLASSES = {
   primary:
-    'bg-brand-primary text-white hover:bg-brand-primary-hover focus-visible:ring-brand-secondary shadow-xs',
+    'bg-brand-primary text-white hover:bg-brand-forest focus-visible:ring-brand-secondary shadow-sm',
   secondary:
-    'bg-brand-light text-brand-primary border border-brand-secondary/40 hover:bg-green-100 focus-visible:ring-brand-secondary',
+    'bg-brand-sage text-brand-forest border border-brand-primary/20 hover:bg-[#d9efc2] focus-visible:ring-brand-secondary',
   accent:
-    'bg-brand-accent text-white hover:bg-brand-accent-hover focus-visible:ring-brand-accent shadow-xs',
+    'bg-brand-yellow text-brand-forest border border-brand-forest/15 hover:bg-[#ffefad] focus-visible:ring-brand-secondary shadow-sm',
   outline:
-    'bg-white text-brand-text border border-brand-border hover:bg-brand-surface focus-visible:ring-brand-secondary',
+    'bg-white text-brand-text border border-brand-forest/25 hover:bg-brand-cream hover:border-brand-primary focus-visible:ring-brand-secondary',
   ghost:
-    'bg-transparent text-brand-text hover:bg-brand-surface focus-visible:ring-brand-secondary',
+    'bg-transparent text-brand-text hover:bg-brand-sage/60 focus-visible:ring-brand-secondary',
   danger:
     'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 shadow-xs',
 }
 
 const SIZE_CLASSES = {
-  sm: 'h-9 px-3 text-xs gap-1.5 rounded-lg',
-  md: 'h-10 px-4 text-sm gap-2 rounded-xl',
-  lg: 'h-12 px-5 text-base gap-2.5 rounded-xl',
+  sm: 'h-9 px-4 text-xs gap-1.5 rounded-full',
+  md: 'h-10 px-5 text-sm gap-2 rounded-full',
+  lg: 'h-12 px-7 text-base gap-2.5 rounded-full',
 }
 
 /**
- * Reusable ShareBite button with variant, size, icon, and loading states.
+ * Reusable ShareBite button with warm pill styling, variants, icons, and loading state.
  */
 export default function Button({
   variant = 'primary',
@@ -43,7 +43,7 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center font-medium transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex items-center justify-center font-semibold transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
       } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${
         fullWidth ? 'w-full' : ''

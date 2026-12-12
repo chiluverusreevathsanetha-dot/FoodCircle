@@ -11,9 +11,9 @@ export default function RedistributionIllustration({ className = '' }) {
       aria-label="Illustration of ShareBite connecting food donors to nearby community receivers through location matching and priority allocation"
       className={`w-full h-auto ${className}`.trim()}
     >
-      <rect width="560" height="360" rx="24" fill="#F0FDF4" />
-      <circle cx="95" cy="70" r="46" fill="#DCFCE7" />
-      <circle cx="475" cy="295" r="54" fill="#DCFCE7" />
+      <rect width="560" height="360" rx="24" fill="#FFFDF2" />
+      <circle cx="95" cy="70" r="46" fill="#E8F5D9" />
+      <circle cx="475" cy="295" r="54" fill="#E8F5D9" />
 
       {/* Connecting route paths */}
       <path
@@ -68,16 +68,16 @@ export default function RedistributionIllustration({ className = '' }) {
         <rect x="408" y="72" width="32" height="32" rx="10" fill="#F0FDF4" />
         <circle cx="424" cy="88" r="8" fill="#22C55E" />
         <path d="M420 88L423 91L429 85" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        <rect x="450" y="77" width="58" height="8" rx="4" fill="#F59E0B" />
-        <rect x="408" y="116" width="96" height="9" rx="4.5" fill="#1F2937" />
+        <rect x="450" y="77" width="58" height="8" rx="4" fill="#15803D" />
+        <rect x="408" y="116" width="96" height="9" rx="4.5" fill="#18352A" />
         <rect x="408" y="133" width="72" height="8" rx="4" fill="#9CA3AF" />
       </g>
 
       {/* Receiver Card 2 (Split Quantity) */}
       <g>
         <rect x="392" y="198" width="134" height="104" rx="18" fill="#FFFFFF" stroke="#E5E7EB" />
-        <rect x="408" y="214" width="32" height="32" rx="10" fill="#FEF3C7" />
-        <circle cx="424" cy="230" r="7" fill="#F59E0B" />
+        <rect x="408" y="214" width="32" height="32" rx="10" fill="#FFF5CC" />
+        <circle cx="424" cy="230" r="7" fill="#15803D" />
         <rect x="450" y="219" width="52" height="8" rx="4" fill="#22C55E" fillOpacity="0.4" />
         <rect x="408" y="258" width="94" height="9" rx="4.5" fill="#1F2937" />
         <rect x="408" y="275" width="68" height="8" rx="4" fill="#9CA3AF" />

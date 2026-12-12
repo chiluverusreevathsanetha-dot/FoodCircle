@@ -1,13 +1,11 @@
 import {
-  Apple,
-  Building2,
-  Camera,
-  Carrot,
-  CheckCircle2,
-  Croissant,
-  Handshake,
-  PackageCheck,
-  ShoppingBasket,
+  HandHeart,
+  HeartHandshake,
+  Leaf,
+  PackagePlus,
+  Store,
+  Truck,
+  Users,
   Utensils,
 } from 'lucide-react'
 import donorFoodImg from '../assets/donor-surplus-food.jpg'
@@ -16,128 +14,126 @@ import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
 
 /**
- * Clearly labelled demo food donation listings for homepage marketplace preview.
+ * Clearly labelled demo statistics until connected to live backend data.
  */
-export const FEATURED_DEMO_DONATIONS = [
+export const COMMUNITY_IMPACT_STATS = [
   {
-    id: 'demo-veg-bowls',
-    name: 'Warm Veg Rice Bowls',
-    category: 'Meals',
-    quantity: '25 meal packs',
-    location: 'Indiranagar · ~1.2 km',
-    pickupTime: 'Today, 6:30 PM – 8:30 PM',
-    image: foodMealsImg,
-    alt: 'Packed vegetarian rice bowls with roasted vegetables and flatbread',
-  },
-  {
-    id: 'demo-bakery-basket',
-    name: 'Artisan Bakery Assortment',
-    category: 'Bakery',
-    quantity: '18 loaves & pastries',
-    location: 'Koramangala · ~2.1 km',
-    pickupTime: 'Today, 7:00 PM – 9:00 PM',
-    image: foodBakeryImg,
-    alt: 'Fresh croissants, sourdough loaves, and seeded rolls in a bakery basket',
-  },
-  {
-    id: 'demo-fresh-produce',
-    name: 'Seasonal Fruits & Greens',
-    category: 'Fruits',
-    quantity: '14 kg fresh crates',
-    location: 'Jayanagar · ~1.6 km',
-    pickupTime: 'Today, 5:30 PM – 7:30 PM',
-    image: foodProduceImg,
-    alt: 'Ripe mangoes, apples, oranges, and fresh leafy greens in woven crates',
-  },
-  {
-    id: 'demo-catering-trays',
-    name: 'Fresh Café Salad & Grain Trays',
-    category: 'Meals',
-    quantity: '30 sealed portions',
-    location: 'HSR Layout · ~2.8 km',
-    pickupTime: 'Today, 8:00 PM – 9:30 PM',
-    image: donorFoodImg,
-    alt: 'Sealed salad bowls, grain trays, and pastries prepared for pickup',
-  },
-]
-
-export const FOOD_CATEGORIES = [
-  {
-    id: 'meals',
-    name: 'Meals',
-    tagline: 'Freshly prepared dishes',
+    id: 'meals-rescued',
+    value: '12.5K+',
+    label: 'Meals Rescued',
     icon: Utensils,
   },
   {
-    id: 'bakery',
-    name: 'Bakery',
-    tagline: 'Bread, buns & pastries',
-    icon: Croissant,
+    id: 'communities-supported',
+    value: '8.2K+',
+    label: 'Communities Supported',
+    icon: Users,
   },
   {
-    id: 'fruits',
-    name: 'Fruits',
-    tagline: 'Seasonal fresh harvest',
-    icon: Apple,
-  },
-  {
-    id: 'vegetables',
-    name: 'Vegetables',
-    tagline: 'Farm-fresh greens',
-    icon: Carrot,
-  },
-  {
-    id: 'groceries',
-    name: 'Groceries',
-    tagline: 'Staples & sealed packs',
-    icon: ShoppingBasket,
-  },
-]
-
-export const HOW_IT_WORKS_CARDS = [
-  {
-    step: '01',
-    title: 'List Food',
-    description:
-      'Snap a quick photo, add portion count, and pick a convenient pickup window in under a minute.',
-    icon: Camera,
-  },
-  {
-    step: '02',
-    title: 'Connect With People',
-    description:
-      'Nearby organizations and community kitchens discover your listing and reserve what they need.',
-    icon: Handshake,
-  },
-  {
-    step: '03',
-    title: 'Complete the Handover',
-    description:
-      'Coordinate pickup smoothly and mark the donation complete once food is safely handed over.',
-    icon: CheckCircle2,
+    id: 'active-donors',
+    value: '1.2K+',
+    label: 'Active Donors',
+    icon: Leaf,
   },
 ]
 
 /**
- * Clearly labelled demo statistics until connected to live backend data.
+ * Clearly labelled demo food donation listings for discovery preview.
  */
-export const IMPACT_DEMO_STATS = [
+export const AVAILABLE_FOOD_DONATIONS = [
   {
-    id: 'meals-rescued',
-    value: '18,450+',
-    label: 'Meals rescued',
-    icon: Utensils,
+    id: 'surplus-veg-meal-packs',
+    name: 'Surplus Vegetarian Meal Packs',
+    category: 'Vegetarian Meals',
+    label: 'FREE FOOD DONATION',
+    quantity: '25 meal packs',
+    location: 'Indiranagar · ~1.2 km away',
+    pickupTime: 'Today, 6:30 PM – 8:30 PM',
+    donor: 'GreenLeaf Kitchen (Demo Donor)',
+    status: 'Available Now',
+    image: foodMealsImg,
+    alt: 'Fresh vegetarian rice bowls with roasted vegetables packed in eco-friendly meal boxes',
   },
   {
-    id: 'donations-completed',
-    value: '1,240+',
-    label: 'Donations completed',
-    icon: PackageCheck,
+    id: 'leftover-bread-pastries',
+    name: 'Leftover Bread & Pastries',
+    category: 'Bakery & Bread',
+    label: 'FREE FOOD DONATION',
+    quantity: '18 loaves & pastries',
+    location: 'Koramangala · ~2.1 km away',
+    pickupTime: 'Today, 7:00 PM – 9:00 PM',
+    donor: 'Morning Hearth Bakery (Demo Donor)',
+    status: 'Pickup Open',
+    image: foodBakeryImg,
+    alt: 'Fresh croissants, sourdough loaves, and seeded rolls in a woven bakery basket',
   },
   {
-    id: 'active-donors',
-    value: '320+',
-    label: 'Active donors',
-    icon: Building2,
+    id: 'fresh-fruits-vegetables',
+    name: 'Fresh Fruits & Vegetables',
+    category: 'Fresh Produce',
+    label: 'FREE FOOD DONATION',
+    quantity: '14 kg fresh crates',
+    location: 'Jayanagar · ~1.6 km away',
+    pickupTime: 'Today, 5:30 PM – 7:30 PM',
+    donor: 'Harvest Corner Market (Demo Donor)',
+    status: 'Available Now',
+    image: foodProduceImg,
+    alt: 'Ripe mangoes, apples, oranges, and fresh leafy greens in market crates',
+  },
+  {
+    id: 'excess-prepared-meals',
+    name: 'Excess Prepared Meals',
+    category: 'Prepared Meals',
+    label: 'FREE FOOD DONATION',
+    quantity: '30 sealed portions',
+    location: 'HSR Layout · ~2.8 km away',
+    pickupTime: 'Today, 8:00 PM – 9:30 PM',
+    donor: 'Courtyard Dining Hall (Demo Donor)',
+    status: 'Limited Window',
+    image: donorFoodImg,
+    alt: 'Sealed salad trays, grain bowls, and baked goods packed for community pickup',
+  },
+]
+
+export const COMMUNITY_STORY_ROLES = [
+  {
+    title: 'Local Food Donors',
+    description:
+      'Neighborhood bakeries, cafés, kitchens, and event hosts share extra wholesome meals before closing time.',
+    icon: Store,
+  },
+  {
+    title: 'Caring Volunteers',
+    description:
+      'Volunteers help bridge the last mile—picking up fresh batches safely and coordinating warm handovers.',
+    icon: Truck,
+  },
+  {
+    title: 'Receiving Organizations',
+    description:
+      'Shelters, community kitchens, and care homes receive reliable nourishment for the people they serve.',
+    icon: HeartHandshake,
+  },
+]
+
+export const HOW_IT_WORKS_STEPS = [
+  {
+    step: '01',
+    title: 'Donate Food',
+    description: 'List your surplus food with portions, pickup time, and location.',
+    icon: PackagePlus,
+  },
+  {
+    step: '02',
+    title: 'Connect',
+    description: 'Find nearby people and organizations ready to receive food.',
+    icon: Users,
+  },
+  {
+    step: '03',
+    title: 'Make an Impact',
+    description:
+      'Help reduce food waste and support communities around you.',
+    icon: HandHeart,
   },
 ]

@@ -2,133 +2,254 @@ import { useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Clock,
+  Heart,
   Leaf,
   MapPin,
   Package,
   Search,
-  Sparkles,
+  Store,
 } from 'lucide-react'
-import heroFoodImg from '../../assets/hero-food-rescue.jpg'
+import heroCommunityImg from '../../assets/hero-community-sharing.jpg'
+import heroVolunteersImg from '../../assets/hero-volunteers-kitchen.jpg'
+import receiverMealsImg from '../../assets/receiver-community-meals.jpg'
+import storyBridgeImg from '../../assets/story-community-bridge.jpg'
 import { Badge, Button, Card } from '../../components/common'
 import {
-  FEATURED_DEMO_DONATIONS,
-  FOOD_CATEGORIES,
-  HOW_IT_WORKS_CARDS,
-  IMPACT_DEMO_STATS,
+  AVAILABLE_FOOD_DONATIONS,
+  COMMUNITY_IMPACT_STATS,
+  COMMUNITY_STORY_ROLES,
+  HOW_IT_WORKS_STEPS,
 } from '../../data/homeData.js'
 
 /**
- * Modern ShareBite food rescue marketplace homepage.
+ * Community-focused ShareBite homepage inspired by the green, cream, and sage reference design.
  */
 export default function HomePage() {
   const navigate = useNavigate()
 
   return (
-    <div className="bg-white text-brand-text">
-      {/* 1. Hero Section */}
-      <section className="relative overflow-hidden border-b border-brand-border bg-gradient-to-b from-brand-light via-brand-light/40 to-white">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-6 space-y-6 animate-fade-up">
-              <Badge variant="primary" dot icon={<Leaf className="h-3.5 w-3.5" />}>
-                ShareBite Food Rescue Marketplace
-              </Badge>
+    <div className="bg-white text-brand-text overflow-x-clip">
+      {/* 1. Community-Focused Hero + Soft Sage Impact Wave */}
+      <section className="relative overflow-x-clip bg-gradient-to-br from-brand-cream via-brand-yellow/45 to-brand-sage/60">
+        <div className="mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6 sm:pt-14 sm:pb-24 lg:px-8 lg:pt-20 lg:pb-28">
+          <div className="grid items-center gap-10 md:gap-12 lg:grid-cols-12 lg:gap-14">
+            {/* Left Copy & CTAs */}
+            <div className="lg:col-span-6 space-y-5 sm:space-y-6 animate-fade-up">
+              <div className="inline-flex items-center gap-2 rounded-full bg-brand-sage px-3.5 py-1.5 text-xs font-semibold text-brand-forest ring-1 ring-brand-primary/15">
+                <Leaf className="h-3.5 w-3.5 text-brand-primary" aria-hidden="true" />
+                <span>Community Food Sharing Network</span>
+              </div>
 
-              <h1 className="text-4xl font-extrabold tracking-tight text-brand-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.08]">
-                Share More.{' '}
-                <span className="text-brand-primary">Waste Less.</span>
+              <h1 className="font-display-hand text-[2.35rem] leading-[1.15] font-bold tracking-[-0.01em] text-brand-forest sm:text-[3rem] sm:leading-[1.12] lg:text-[3.35rem] xl:text-[3.65rem] -rotate-1 origin-left">
+                <span className="block">Together</span>
+                <span className="block">
+                  Against <span className="whitespace-nowrap">Food Waste</span>
+                </span>
               </h1>
 
-              <p className="max-w-lg text-base leading-7 text-brand-muted sm:text-lg">
-                Give surplus food a second chance. Help someone enjoy their next meal.
-              </p>
+              <div className="space-y-2.5">
+                <p className="text-lg font-bold tracking-tight text-brand-text sm:text-xl">
+                  Connect. Share. Nourish.
+                </p>
 
-              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
+                <p className="max-w-lg text-base leading-relaxed text-brand-muted sm:text-[1.0625rem]">
+                  Every meal deserves a second chance. Share surplus food and help nourish communities around you.
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
                 <Button
                   variant="primary"
                   size="lg"
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                   onClick={() => navigate('/donor/donate')}
-                  className="transition-transform duration-200 hover:-translate-y-0.5"
+                  className="hover:-translate-y-0.5"
                 >
                   Donate Food
                 </Button>
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="lg"
-                  leftIcon={<Search className="h-4 w-4" />}
+                  leftIcon={<Search className="h-4 w-4 text-brand-primary" />}
                   onClick={() => navigate('/browse')}
-                  className="transition-transform duration-200 hover:-translate-y-0.5"
+                  className="hover:-translate-y-0.5"
                 >
                   Find Food
                 </Button>
               </div>
             </div>
 
+            {/* Right Overlapping Tilted Community Photo Frames + Leaf Doodles */}
             <div className="lg:col-span-6">
-              <div className="group relative overflow-hidden rounded-3xl border border-brand-border bg-white p-2 shadow-lg transition-all duration-300 hover:shadow-xl">
-                <div className="overflow-hidden rounded-2xl">
-                  <img
-                    src={heroFoodImg}
-                    alt="Fresh surplus meals, bread, and colorful produce ready for community pickup"
-                    className="aspect-16/10 w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+              <div className="relative mx-auto flex w-full max-w-[540px] items-center justify-center px-3 py-6 sm:px-6 sm:py-8 lg:px-2">
+                {/* Hand-drawn style heart & leaf accents */}
+                <svg
+                  viewBox="0 0 64 64"
+                  className="pointer-events-none absolute top-1 right-[24%] z-30 h-10 w-10 text-brand-forest/80 sm:right-[26%] sm:h-12 sm:w-12"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M32 52C32 52 10 38 10 22C10 14.5 16 10 22 10C26.5 10 30 12.8 32 16.5C34 12.8 37.5 10 42 10C48 10 54 14.5 54 22C54 38 32 52 32 52Z"
+                    stroke="currentColor"
+                    strokeWidth="2.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
                   />
+                </svg>
+
+                <svg
+                  viewBox="0 0 80 80"
+                  className="pointer-events-none absolute bottom-5 left-1 z-30 h-12 w-12 text-brand-primary/85 sm:left-3 sm:h-15 sm:w-15"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M16 64C18 36 38 18 64 16C62 42 44 62 16 64Z"
+                    fill="#22C55E"
+                    fillOpacity="0.85"
+                  />
+                  <path
+                    d="M16 64C30 50 45 35 64 16"
+                    stroke="#14532D"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                  />
+                </svg>
+
+                <svg
+                  viewBox="0 0 90 90"
+                  className="pointer-events-none absolute bottom-1 right-1 z-0 h-16 w-16 text-brand-primary sm:right-3 sm:h-20 sm:w-20"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M18 74C22 40 44 18 76 14C72 48 50 70 18 74Z"
+                    fill="#15803D"
+                    fillOpacity="0.8"
+                  />
+                  <path
+                    d="M42 78C46 54 60 38 82 34C78 58 64 74 42 78Z"
+                    fill="#22C55E"
+                    fillOpacity="0.75"
+                  />
+                </svg>
+
+                {/* Primary Tilted Community Sharing Frame (foreground) */}
+                <div className="relative z-20 w-[63%] -rotate-2 rounded-[26px] bg-white p-2 shadow-[0_20px_50px_-15px_rgba(20,83,45,0.22)] ring-1 ring-brand-forest/10 transition-transform duration-500 hover:rotate-0 sm:w-[61%] sm:rounded-[30px] sm:p-2.5">
+                  <div className="overflow-hidden rounded-[18px] sm:rounded-[22px]">
+                    <img
+                      src={heroCommunityImg}
+                      alt="Community members and volunteer joyfully sharing packed nutritious meals outdoors"
+                      className="aspect-square w-full object-cover"
+                    />
+                  </div>
                 </div>
-                <div className="mt-2 flex items-center justify-between gap-3 rounded-2xl bg-brand-light/70 px-4 py-2.5 text-xs sm:text-sm">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-brand-primary">
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                    Fresh local pickups near you
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => navigate('/browse')}
-                    className="font-semibold text-brand-primary hover:underline cursor-pointer"
-                  >
-                    Browse listings →
-                  </button>
+
+                {/* Overlapping Secondary Volunteers Frame (tucked behind right edge) */}
+                <div className="relative z-10 -ml-8 mt-10 w-[47%] rotate-5 rounded-[22px] bg-white p-1.5 shadow-[0_18px_42px_-12px_rgba(20,83,45,0.20)] ring-1 ring-brand-forest/10 transition-transform duration-500 hover:rotate-2 sm:-ml-11 sm:mt-14 sm:w-[46%] sm:rounded-[26px] sm:p-2">
+                  <div className="overflow-hidden rounded-[15px] sm:rounded-[18px]">
+                    <img
+                      src={heroVolunteersImg}
+                      alt="Smiling volunteers in green aprons preparing surplus food trays for neighbors"
+                      className="aspect-4/3 w-full object-cover"
+                    />
+                  </div>
                 </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Organic Soft Sage Curved Wave + Community Impact Strip */}
+        <div id="impact" className="relative bg-brand-sage">
+          <svg
+            viewBox="0 0 1440 72"
+            preserveAspectRatio="none"
+            className="block h-10 w-full -mt-10 sm:h-14 sm:-mt-14"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,48 C320,8 640,68 980,32 C1180,12 1320,18 1440,36 L1440,72 L0,72 Z"
+              fill="#E8F5D9"
+            />
+          </svg>
+
+          <div className="mx-auto max-w-7xl px-4 pb-10 pt-2 sm:px-6 lg:px-8 lg:pb-12">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+              <div className="grid flex-1 gap-6 sm:grid-cols-3">
+                {COMMUNITY_IMPACT_STATS.map((stat) => {
+                  const Icon = stat.icon
+                  return (
+                    <div
+                      key={stat.id}
+                      className="flex items-center gap-4 rounded-2xl bg-white/75 px-5 py-4 shadow-xs ring-1 ring-brand-forest/10 transition-transform duration-200 hover:-translate-y-0.5"
+                    >
+                      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-sage text-brand-forest">
+                        <Icon className="h-6 w-6" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-2xl font-extrabold tracking-tight text-brand-forest sm:text-3xl">
+                          {stat.value}
+                        </p>
+                        <p className="text-sm font-semibold text-brand-text">
+                          {stat.label}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="flex items-center gap-2 self-start lg:self-center">
+                <Badge variant="warning" size="sm">
+                  Demo Metrics
+                </Badge>
+                <span className="text-xs text-brand-muted">
+                  Sample values until live data connects
+                </span>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Featured Food Donations */}
+      {/* 2. Food Donation Discovery: Available Food Donations */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary" icon={<Sparkles className="h-3.5 w-3.5" />}>
-                Available Near You
+              <Badge variant="primary" dot>
+                Community Discovery
               </Badge>
               <Badge variant="warning" size="sm">
-                Demo Data
+                Demo Listings
               </Badge>
             </div>
-            <h2 className="text-2xl font-bold tracking-tight text-brand-text sm:text-3xl">
-              Featured Food Donations
+            <h2 className="text-3xl font-extrabold tracking-tight text-brand-forest sm:text-4xl">
+              Available Food Donations
             </h2>
-            <p className="text-sm text-brand-muted sm:text-base">
-              Sample listings showing surplus food ready for quick local pickup.
+            <p className="max-w-2xl text-sm text-brand-muted sm:text-base">
+              Fresh surplus meals, bakery items, and produce shared by local donors for immediate community pickup.
             </p>
           </div>
 
           <Button
             variant="outline"
             rightIcon={<ArrowRight className="h-4 w-4" />}
-            onClick={() => navigate('/browse')}
+            onClick={() => navigate('/receiver/discover')}
           >
-            Browse All Food
+            View All Donations
           </Button>
         </div>
 
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURED_DEMO_DONATIONS.map((item) => (
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {AVAILABLE_FOOD_DONATIONS.map((item) => (
             <Card
               key={item.id}
               padding="none"
               hoverable
-              className="group flex flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1"
+              className="group flex flex-col overflow-hidden bg-brand-cream/40 transition-all duration-300 hover:-translate-y-1.5"
             >
               <div className="relative overflow-hidden">
                 <img
@@ -136,39 +257,51 @@ export default function HomePage() {
                   alt={item.alt}
                   className="aspect-4/3 w-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />
-                <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-brand-primary shadow-xs">
-                  {item.category}
+                <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
+                  {item.label}
+                </span>
+                <span className="absolute right-3 bottom-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-primary shadow-xs">
+                  {item.status}
                 </span>
               </div>
 
               <div className="flex flex-1 flex-col justify-between p-5 space-y-4">
-                <div className="space-y-2.5">
-                  <h3 className="text-base font-bold text-brand-text line-clamp-1">
-                    {item.name}
-                  </h3>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <span className="inline-block rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-brand-muted ring-1 ring-brand-border">
+                      {item.category}
+                    </span>
+                    <h3 className="text-base font-bold leading-snug text-brand-text">
+                      {item.name}
+                    </h3>
+                  </div>
 
-                  <ul className="space-y-1.5 text-xs text-brand-muted sm:text-sm">
+                  <ul className="space-y-2 text-xs text-brand-muted sm:text-sm">
                     <li className="flex items-center gap-2">
                       <Package className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
-                      <span>{item.quantity}</span>
+                      <span className="font-medium text-brand-text">{item.quantity}</span>
                     </li>
                     <li className="flex items-center gap-2">
                       <MapPin className="h-4 w-4 shrink-0 text-brand-secondary" aria-hidden="true" />
                       <span>{item.location}</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 shrink-0 text-brand-accent" aria-hidden="true" />
+                      <Clock className="h-4 w-4 shrink-0 text-brand-forest" aria-hidden="true" />
                       <span>{item.pickupTime}</span>
+                    </li>
+                    <li className="flex items-center gap-2">
+                      <Store className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+                      <span className="truncate">{item.donor}</span>
                     </li>
                   </ul>
                 </div>
 
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   fullWidth
                   onClick={() => navigate(`/donations/${item.id}`)}
                 >
-                  View Details
+                  Request Donation
                 </Button>
               </div>
             </Card>
@@ -176,119 +309,50 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 3. Food Categories */}
-      <section className="border-y border-brand-border bg-brand-surface">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-          <div className="text-center space-y-2">
-            <h2 className="text-2xl font-bold tracking-tight text-brand-text sm:text-3xl">
-              Explore by Food Category
+      {/* 3. How It Works (3 Visual Steps) */}
+      <section className="border-y border-brand-border bg-brand-cream">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
+          <div className="mx-auto max-w-2xl text-center space-y-3">
+            <Badge variant="success">3 Simple Steps</Badge>
+            <h2 className="text-3xl font-extrabold tracking-tight text-brand-forest sm:text-4xl">
+              How It Works
             </h2>
-            <p className="text-sm text-brand-muted sm:text-base">
-              Find the type of surplus food your kitchen or community needs today.
+            <p className="text-base text-brand-muted">
+              Sharing surplus food with your neighborhood takes only a few minutes.
             </p>
           </div>
 
-          <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-            {FOOD_CATEGORIES.map((category) => {
-              const Icon = category.icon
-              return (
-                <button
-                  key={category.id}
-                  type="button"
-                  onClick={() => navigate(`/browse?category=${category.id}`)}
-                  className="group flex flex-col items-center rounded-2xl border border-brand-border bg-white p-5 text-center shadow-xs transition-all duration-200 hover:-translate-y-1 hover:border-brand-secondary hover:shadow-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary"
-                >
-                  <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-light text-brand-primary transition-colors group-hover:bg-brand-primary group-hover:text-white">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </span>
-                  <span className="mt-3.5 text-sm font-bold text-brand-text sm:text-base">
-                    {category.name}
-                  </span>
-                  <span className="mt-1 text-xs text-brand-muted">
-                    {category.tagline}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-      </section>
+          <div className="mt-12 grid gap-6 md:grid-cols-3">
+            {HOW_IT_WORKS_STEPS.map((item, idx) => {
+              const Icon = item.icon
+              const cardTint =
+                idx === 1
+                  ? 'bg-brand-sage/60 border-brand-primary/20'
+                  : idx === 2
+                    ? 'bg-brand-yellow/45 border-brand-forest/15'
+                    : 'bg-white border-brand-border'
 
-      {/* 4. How It Works */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="mx-auto max-w-2xl text-center space-y-2">
-          <Badge variant="primary">Simple &amp; Fast</Badge>
-          <h2 className="text-2xl font-bold tracking-tight text-brand-text sm:text-3xl">
-            How ShareBite Works
-          </h2>
-          <p className="text-sm text-brand-muted sm:text-base">
-            Three easy steps from surplus food to a shared meal.
-          </p>
-        </div>
-
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {HOW_IT_WORKS_CARDS.map((card) => {
-            const Icon = card.icon
-            return (
-              <Card
-                key={card.step}
-                hoverable
-                className="transition-transform duration-300 hover:-translate-y-1"
-              >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-light text-brand-primary ring-1 ring-brand-secondary/30">
-                    <Icon className="h-6 w-6" aria-hidden="true" />
-                  </div>
-                  <span className="text-2xl font-extrabold text-brand-secondary/60">
-                    {card.step}
-                  </span>
-                </div>
-                <h3 className="mt-5 text-lg font-bold text-brand-text">
-                  {card.title}
-                </h3>
-                <p className="mt-2 text-sm leading-6 text-brand-muted">
-                  {card.description}
-                </p>
-              </Card>
-            )
-          })}
-        </div>
-      </section>
-
-      {/* 5. Impact Statistics (Clearly Labelled Demo Data) */}
-      <section className="border-y border-brand-border bg-brand-light/45">
-        <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-16">
-          <div className="flex flex-col items-center text-center space-y-2">
-            <Badge variant="warning">Demo Data</Badge>
-            <h2 className="text-2xl font-bold tracking-tight text-brand-text sm:text-3xl">
-              Community Impact Snapshot
-            </h2>
-            <p className="text-sm text-brand-muted">
-              Sample figures shown for demonstration until connected to live backend data.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-6 sm:grid-cols-3">
-            {IMPACT_DEMO_STATS.map((stat) => {
-              const Icon = stat.icon
               return (
                 <Card
-                  key={stat.id}
+                  key={item.step}
                   hoverable
-                  className="text-center transition-transform duration-300 hover:-translate-y-1"
+                  className={`${cardTint} transition-transform duration-300 hover:-translate-y-1`}
                 >
-                  <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-brand-light text-brand-primary">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  <div className="flex items-center justify-between">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-cream text-brand-forest shadow-xs ring-1 ring-brand-forest/10">
+                      <Icon className="h-6 w-6" aria-hidden="true" />
+                    </span>
+                    <span className="font-display-hand text-3xl font-bold text-brand-primary/55">
+                      {item.step}
+                    </span>
                   </div>
-                  <p className="mt-3 text-3xl font-extrabold tracking-tight text-brand-primary sm:text-4xl">
-                    {stat.value}
+
+                  <h3 className="mt-5 text-xl font-bold text-brand-forest">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-brand-muted sm:text-base">
+                    {item.description}
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-brand-text">
-                    {stat.label}
-                  </p>
-                  <span className="mt-2 inline-block rounded-full bg-brand-surface px-2.5 py-0.5 text-[11px] font-medium text-brand-muted ring-1 ring-brand-border">
-                    Demo data
-                  </span>
                 </Card>
               )
             })}
@@ -296,34 +360,105 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Final CTA */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="rounded-3xl bg-brand-primary px-6 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
+      {/* 4. Community Impact & Storytelling: Small Acts. Big Impact. */}
+      <section className="bg-white">
+        <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-22">
+          <div className="grid items-center gap-12 lg:grid-cols-12">
+            {/* Overlapping Community Story Photographs */}
+            <div className="relative lg:col-span-6">
+              <div className="relative mx-auto max-w-lg pb-8 pr-6">
+                <div className="overflow-hidden rounded-[28px] bg-white p-2.5 shadow-lg ring-1 ring-brand-border">
+                  <img
+                    src={storyBridgeImg}
+                    alt="Local cafe donor handing fresh surplus food crates to smiling community volunteers"
+                    className="aspect-4/3 w-full rounded-[20px] object-cover"
+                  />
+                </div>
+
+                <div className="absolute -bottom-2 right-0 w-[52%] rotate-3 overflow-hidden rounded-[22px] bg-white p-2 shadow-xl ring-1 ring-brand-border">
+                  <img
+                    src={receiverMealsImg}
+                    alt="Volunteers at a community kitchen unpacking rescued meals and produce"
+                    className="aspect-4/3 w-full rounded-[16px] object-cover"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Storytelling Copy & Community Connection Pillars */}
+            <div className="lg:col-span-6 space-y-6">
+              <Badge variant="primary" icon={<Heart className="h-3.5 w-3.5" />}>
+                Community Impact
+              </Badge>
+
+              <h2 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-4xl lg:text-[2.75rem]">
+                Small Acts. Big Impact.
+              </h2>
+
+              <p className="text-base leading-7 text-brand-muted">
+                Every day, caring kitchens have good food left over while nearby shelters and community centres look for fresh meals. ShareBite brings donors, volunteers, and receiving organizations together in one warm, reliable rhythm.
+              </p>
+
+              <div className="space-y-4 pt-1">
+                {COMMUNITY_STORY_ROLES.map((role) => {
+                  const Icon = role.icon
+                  return (
+                    <div
+                      key={role.title}
+                      className="flex items-start gap-4 rounded-2xl border border-brand-border bg-brand-cream/60 p-4 shadow-xs transition-all duration-200 hover:border-brand-primary/35 hover:shadow-sm"
+                    >
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-sage text-brand-forest">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <h3 className="text-sm font-bold text-brand-text sm:text-base">
+                          {role.title}
+                        </h3>
+                        <p className="mt-1 text-sm leading-6 text-brand-muted">
+                          {role.description}
+                        </p>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Warm Community Closing CTA */}
+      <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
+        <div className="relative overflow-hidden rounded-[32px] bg-brand-forest px-6 py-12 text-center text-white shadow-xl sm:px-12 sm:py-16">
           <div className="mx-auto max-w-2xl space-y-5">
-            <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Have surplus food? Share it today.
+            <Badge
+              variant="warning"
+              className="bg-brand-yellow text-brand-forest ring-0"
+            >
+              Join ShareBite Today
+            </Badge>
+            <h2 className="font-display-hand text-3xl font-bold sm:text-5xl">
+              Ready to Share a Meal?
             </h2>
-            <p className="text-base text-green-100 sm:text-lg">
-              Post a pickup in minutes or browse nearby donations ready to be shared.
+            <p className="text-base text-brand-sage sm:text-lg">
+              Help rescue wholesome food or connect your community organization with nearby donations.
             </p>
-            <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
+            <div className="flex flex-col justify-center gap-3.5 pt-2 sm:flex-row">
               <Button
                 variant="accent"
                 size="lg"
                 rightIcon={<ArrowRight className="h-4 w-4" />}
                 onClick={() => navigate('/donor/donate')}
-                className="transition-transform duration-200 hover:-translate-y-0.5"
               >
                 Donate Food
               </Button>
               <Button
                 variant="outline"
                 size="lg"
-                leftIcon={<Search className="h-4 w-4" />}
                 onClick={() => navigate('/browse')}
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
+                className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:border-white"
               >
-                Browse Food
+                Find Food
               </Button>
             </div>
           </div>

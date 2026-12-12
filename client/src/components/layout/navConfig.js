@@ -19,6 +19,7 @@ export const PUBLIC_NAV_LINKS = [
   { key: 'home', label: 'Home', path: '/' },
   { key: 'browse', label: 'Browse Food', path: '/browse' },
   { key: 'about', label: 'About', path: '/about' },
+  { key: 'impact', label: 'Impact', path: '/#impact' },
 ]
 
 export const ROLE_LABELS = {
