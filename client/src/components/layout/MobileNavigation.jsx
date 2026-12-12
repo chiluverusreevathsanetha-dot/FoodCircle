@@ -153,7 +153,7 @@ export default function MobileNavigation({
                   onClose?.()
                 }}
               >
-                Get Started
+                Sign Up
               </Button>
             </>
           )}

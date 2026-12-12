@@ -17,8 +17,8 @@ import {
 
 export const PUBLIC_NAV_LINKS = [
   { key: 'home', label: 'Home', path: '/' },
+  { key: 'browse', label: 'Browse Food', path: '/browse' },
   { key: 'about', label: 'About', path: '/about' },
-  { key: 'how-it-works', label: 'How it works', path: '/how-it-works' },
 ]
 
 export const ROLE_LABELS = {

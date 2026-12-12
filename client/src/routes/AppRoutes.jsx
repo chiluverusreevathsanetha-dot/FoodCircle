@@ -14,11 +14,31 @@ export default function AppRoutes() {
         <Route path="/" element={<HomePage />} />
         <Route path="/about" element={<AboutPage />} />
         <Route
+          path="/browse"
+          element={
+            <RoutePlaceholderPage
+              eyebrow="Marketplace"
+              title="Browse Available Food"
+              description="Discover active surplus food listings near your location."
+            />
+          }
+        />
+        <Route
+          path="/donations/:id"
+          element={
+            <RoutePlaceholderPage
+              eyebrow="Listing Details"
+              title="Food Donation Details"
+              description="View portion availability, pickup window, and reservation options for this listing."
+            />
+          }
+        />
+        <Route
           path="/how-it-works"
           element={
             <RoutePlaceholderPage
               title="How ShareBite Works"
-              description="Step-by-step details on publishing surplus food, priority matching, and handover confirmation."
+              description="List surplus food, connect with nearby receivers, and complete the handover."
             />
           }
         />
@@ -28,7 +48,7 @@ export default function AppRoutes() {
             <RoutePlaceholderPage
               eyebrow="Account Access"
               title="Login to ShareBite"
-              description="Sign in as a Donor, Receiver Organization, or Administrator."
+              description="Sign in to manage food donations, reservations, and pickups."
             />
           }
         />
@@ -38,7 +58,7 @@ export default function AppRoutes() {
             <RoutePlaceholderPage
               eyebrow="Join ShareBite"
               title="Create Your ShareBite Account"
-              description="Register as a food donor or receiver organization to start rescuing food."
+              description="Sign up as a food donor or community receiver."
             />
           }
         />
@@ -46,9 +66,9 @@ export default function AppRoutes() {
           path="/donor/donate"
           element={
             <RoutePlaceholderPage
-              eyebrow="Food Donor Flow"
-              title="Donate Surplus Food"
-              description="Publish food availability, portions, photos, pickup window, and transport options."
+              eyebrow="Donate Food"
+              title="Post Surplus Food"
+              description="Share food details, quantities, pickup timing, and location."
             />
           }
         />
@@ -56,9 +76,39 @@ export default function AppRoutes() {
           path="/receiver/discover"
           element={
             <RoutePlaceholderPage
-              eyebrow="Receiver Discovery"
-              title="Find Nearby Food Donations"
-              description="Discover active food donations matching your location and requirements."
+              eyebrow="Find Food"
+              title="Find Nearby Food"
+              description="Discover available food donations near your organization."
+            />
+          }
+        />
+        <Route
+          path="/contact"
+          element={
+            <RoutePlaceholderPage
+              eyebrow="Support"
+              title="Contact ShareBite"
+              description="Reach our support team at hello@sharebite.org."
+            />
+          }
+        />
+        <Route
+          path="/privacy"
+          element={
+            <RoutePlaceholderPage
+              eyebrow="Legal"
+              title="Privacy Policy"
+              description="How ShareBite handles account and location information."
+            />
+          }
+        />
+        <Route
+          path="/terms"
+          element={
+            <RoutePlaceholderPage
+              eyebrow="Legal"
+              title="Terms of Service"
+              description="Community guidelines and terms for using ShareBite."
             />
           }
         />

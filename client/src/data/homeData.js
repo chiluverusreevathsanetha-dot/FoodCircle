@@ -1,161 +1,143 @@
 import {
-  BellRing,
+  Apple,
   Building2,
+  Camera,
+  Carrot,
   CheckCircle2,
-  Clock,
-  Layers,
-  MapPin,
-  PackagePlus,
-  Route,
-  Scale,
-  ShieldCheck,
-  Sparkles,
-  Truck,
-  Users,
+  Croissant,
+  Handshake,
+  PackageCheck,
+  ShoppingBasket,
+  Utensils,
 } from 'lucide-react'
+import donorFoodImg from '../assets/donor-surplus-food.jpg'
+import foodBakeryImg from '../assets/food-bakery.jpg'
+import foodMealsImg from '../assets/food-meals.jpg'
+import foodProduceImg from '../assets/food-produce.jpg'
 
-export const PROBLEM_POINTS = [
-  'Restaurants, bakeries, hotels, and event organizers often have surplus edible food at the end of service.',
-  'Orphanages, old-age homes, NGOs, and community centres struggle to discover nearby food donations in time.',
-  'Manual coordination over phone calls and messaging apps is slow, unorganized, and error-prone.',
-  'Small food batches may not serve a large shelter alone, yet could easily help multiple smaller receivers.',
-  'No centralized system exists to track reservations, pickup timings, transport, and verified handovers.',
+/**
+ * Clearly labelled demo food donation listings for homepage marketplace preview.
+ */
+export const FEATURED_DEMO_DONATIONS = [
+  {
+    id: 'demo-veg-bowls',
+    name: 'Warm Veg Rice Bowls',
+    category: 'Meals',
+    quantity: '25 meal packs',
+    location: 'Indiranagar · ~1.2 km',
+    pickupTime: 'Today, 6:30 PM – 8:30 PM',
+    image: foodMealsImg,
+    alt: 'Packed vegetarian rice bowls with roasted vegetables and flatbread',
+  },
+  {
+    id: 'demo-bakery-basket',
+    name: 'Artisan Bakery Assortment',
+    category: 'Bakery',
+    quantity: '18 loaves & pastries',
+    location: 'Koramangala · ~2.1 km',
+    pickupTime: 'Today, 7:00 PM – 9:00 PM',
+    image: foodBakeryImg,
+    alt: 'Fresh croissants, sourdough loaves, and seeded rolls in a bakery basket',
+  },
+  {
+    id: 'demo-fresh-produce',
+    name: 'Seasonal Fruits & Greens',
+    category: 'Fruits',
+    quantity: '14 kg fresh crates',
+    location: 'Jayanagar · ~1.6 km',
+    pickupTime: 'Today, 5:30 PM – 7:30 PM',
+    image: foodProduceImg,
+    alt: 'Ripe mangoes, apples, oranges, and fresh leafy greens in woven crates',
+  },
+  {
+    id: 'demo-catering-trays',
+    name: 'Fresh Café Salad & Grain Trays',
+    category: 'Meals',
+    quantity: '30 sealed portions',
+    location: 'HSR Layout · ~2.8 km',
+    pickupTime: 'Today, 8:00 PM – 9:30 PM',
+    image: donorFoodImg,
+    alt: 'Sealed salad bowls, grain trays, and pastries prepared for pickup',
+  },
 ]
 
-export const SOLUTION_POINTS = [
+export const FOOD_CATEGORIES = [
   {
-    title: 'Centralized Surplus Publishing',
-    description:
-      'Donors publish food details, photos, quantities, pickup windows, and transport options in seconds.',
-    icon: PackagePlus,
+    id: 'meals',
+    name: 'Meals',
+    tagline: 'Freshly prepared dishes',
+    icon: Utensils,
   },
   {
-    title: 'Location & Priority Matching',
-    description:
-      'Eligible nearby receivers are ranked automatically by distance, food fit, availability, and waiting time.',
-    icon: MapPin,
+    id: 'bakery',
+    name: 'Bakery',
+    tagline: 'Bread, buns & pastries',
+    icon: Croissant,
   },
   {
-    title: 'Single or Multi-Receiver Splits',
-    description:
-      'Donors can allocate an entire batch to one organization or divide quantities across multiple receivers.',
-    icon: Scale,
+    id: 'fruits',
+    name: 'Fruits',
+    tagline: 'Seasonal fresh harvest',
+    icon: Apple,
   },
   {
-    title: 'Verified Handover Tracking',
-    description:
-      'Both parties coordinate transport and pickup in one place, closing every donation with handover confirmation.',
-    icon: ShieldCheck,
+    id: 'vegetables',
+    name: 'Vegetables',
+    tagline: 'Farm-fresh greens',
+    icon: Carrot,
+  },
+  {
+    id: 'groceries',
+    name: 'Groceries',
+    tagline: 'Staples & sealed packs',
+    icon: ShoppingBasket,
   },
 ]
 
-export const HOW_IT_WORKS_STEPS = [
+export const HOW_IT_WORKS_CARDS = [
   {
     step: '01',
-    title: 'Publish Surplus Food Details',
+    title: 'List Food',
     description:
-      'Restaurants, bakeries, hostels, households, or event teams list available food with photos, portion counts, pickup timing, and transport preference.',
-    icon: PackagePlus,
+      'Snap a quick photo, add portion count, and pick a convenient pickup window in under a minute.',
+    icon: Camera,
   },
   {
     step: '02',
-    title: 'Location & Priority Matching',
+    title: 'Connect With People',
     description:
-      'ShareBite matches nearby registered receivers based on distance, food requirements, pickup readiness, and waiting time in a fair priority queue.',
-    icon: Route,
+      'Nearby organizations and community kitchens discover your listing and reserve what they need.',
+    icon: Handshake,
   },
   {
     step: '03',
-    title: 'Coordinate & Confirm Handover',
+    title: 'Complete the Handover',
     description:
-      'Once allocated to one or multiple receivers, both sides coordinate pickup and transportation, then confirm handover completion.',
+      'Coordinate pickup smoothly and mark the donation complete once food is safely handed over.',
     icon: CheckCircle2,
-  },
-]
-
-export const DONOR_HIGHLIGHTS = [
-  'Restaurants, hotels, cafés, and bakeries',
-  'Hostels, corporate canteens, and households',
-  'Event organizers and catering teams',
-  'Choose single-receiver or split-quantity allocation',
-]
-
-export const RECEIVER_HIGHLIGHTS = [
-  'Orphanages and children’s homes',
-  'Old-age homes and care facilities',
-  'Registered NGOs and charitable trusts',
-  'Community food centres and shelters',
-]
-
-export const WHY_CHOOSE_FEATURES = [
-  {
-    title: 'Location-Based Discovery',
-    description:
-      'Connects donors and receivers within practical pickup radii so perishable food travels shorter distances quickly.',
-    icon: MapPin,
-  },
-  {
-    title: 'Priority-Based Allocation Queue',
-    description:
-      'Balances urgency, waiting time, food compatibility, and pickup availability for fair community distribution.',
-    icon: Clock,
-  },
-  {
-    title: 'Flexible Quantity Management',
-    description:
-      'Prevents partial waste by letting donors split surplus meals cleanly among multiple nearby organizations.',
-    icon: Layers,
-  },
-  {
-    title: 'Transport & Pickup Coordination',
-    description:
-      'Clarifies upfront whether the donor delivers, the receiver picks up, or shared logistics are needed.',
-    icon: Truck,
-  },
-  {
-    title: 'Timely Alerts & Notifications',
-    description:
-      'Keeps donors and receivers updated from listing publication through reservation and handover confirmation.',
-    icon: BellRing,
-  },
-  {
-    title: 'End-to-End Handover Accountability',
-    description:
-      'Tracks the complete journey from surplus listing to confirmed delivery so nothing falls through the cracks.',
-    icon: Sparkles,
   },
 ]
 
 /**
- * Clearly labelled demo impact metrics for homepage presentation only.
+ * Clearly labelled demo statistics until connected to live backend data.
  */
-export const DEMO_IMPACT_STATS = [
+export const IMPACT_DEMO_STATS = [
   {
     id: 'meals-rescued',
     value: '18,450+',
-    label: 'Meals Rescued',
-    note: 'Demo metric',
-    icon: CheckCircle2,
+    label: 'Meals rescued',
+    icon: Utensils,
   },
   {
-    id: 'donor-partners',
+    id: 'donations-completed',
+    value: '1,240+',
+    label: 'Donations completed',
+    icon: PackageCheck,
+  },
+  {
+    id: 'active-donors',
     value: '320+',
-    label: 'Active Food Donors',
-    note: 'Demo metric',
+    label: 'Active donors',
     icon: Building2,
-  },
-  {
-    id: 'receiver-orgs',
-    value: '145+',
-    label: 'NGOs & Community Centres',
-    note: 'Demo metric',
-    icon: Users,
-  },
-  {
-    id: 'handover-rate',
-    value: '96.4%',
-    label: 'Confirmed Handover Rate',
-    note: 'Demo metric',
-    icon: ShieldCheck,
   },
 ]

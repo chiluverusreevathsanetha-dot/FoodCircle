@@ -68,7 +68,7 @@ export default function PublicNavbar({
               rightIcon={<ArrowRight className="h-4 w-4" />}
               onClick={() => onNavigate?.(getStartedPath)}
             >
-              Get Started
+              Sign Up
             </Button>
           </div>
 
@@ -112,7 +112,7 @@ export default function PublicNavbar({
                 setMobileOpen(false)
               }}
             >
-              Get Started
+              Sign Up
             </Button>
           </div>
         }
