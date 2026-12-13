@@ -1,14 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Bell, ChevronDown, LogOut, Menu, Settings, User } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Menu, Search, Settings, User } from 'lucide-react'
 import { Badge } from '../common'
 import { ROLE_LABELS } from './navConfig.js'
 
 /**
- * Responsive dashboard top header with page title, notifications, and user profile dropdown.
+ * Responsive dashboard top header with welcome/title, visual search bar, notifications, and profile dropdown.
  */
 export default function DashboardHeader({
   title = 'Dashboard',
   subtitle = '',
+  showSearch = true,
+  searchPlaceholder = 'Search donations, requests...',
+  searchValue,
+  onSearchChange,
   onOpenMobileMenu,
   notifications = [],
   unreadCount = null,
@@ -87,6 +91,27 @@ export default function DashboardHeader({
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
+        {showSearch && (
+          <div className="relative hidden md:block w-56 lg:w-72">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              aria-label={searchPlaceholder}
+              placeholder={searchPlaceholder}
+              value={searchValue}
+              onChange={
+                onSearchChange
+                  ? (event) => onSearchChange(event.target.value)
+                  : undefined
+              }
+              className="h-10 w-full rounded-xl border border-brand-border bg-brand-cream/60 pl-9 pr-3.5 text-sm text-brand-text placeholder:text-brand-muted/80 transition-colors focus:border-brand-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-secondary/25"
+            />
+          </div>
+        )}
+
         {/* Notifications dropdown */}
         <div className="relative">
           <button
@@ -97,11 +122,11 @@ export default function DashboardHeader({
               setNotifOpen((prev) => !prev)
               setProfileOpen(false)
             }}
-            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-brand-border bg-white text-brand-text transition-colors hover:bg-brand-surface cursor-pointer"
+            className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-brand-border bg-white text-brand-text transition-colors hover:bg-brand-cream cursor-pointer"
           >
             <Bell className="h-5 w-5" aria-hidden="true" />
             {badgeCount > 0 && (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-[11px] font-bold text-white">
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-primary px-1 text-[11px] font-bold text-white">
                 {badgeCount > 9 ? '9+' : badgeCount}
               </span>
             )}
@@ -257,7 +282,7 @@ export default function DashboardHeader({
                     className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-red-600 hover:bg-red-50 cursor-pointer"
                   >
                     <LogOut className="h-4 w-4" aria-hidden="true" />
-                    <span>Sign out</span>
+                    <span>Logout</span>
                   </button>
                 )}
               </div>

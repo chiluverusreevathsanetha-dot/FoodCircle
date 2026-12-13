@@ -1,9 +1,10 @@
 import {
   Activity,
   Bell,
+  Bookmark,
   Building2,
-  CheckCircle2,
   ClipboardList,
+  Inbox,
   LayoutDashboard,
   MapPin,
   Package,
@@ -11,8 +12,8 @@ import {
   Settings,
   ShieldCheck,
   SlidersHorizontal,
-  Users,
-  Clock,
+  Truck,
+  User,
 } from 'lucide-react'
 
 export const PUBLIC_NAV_LINKS = [
@@ -31,19 +32,24 @@ export const ROLE_LABELS = {
 export const ROLE_NAV_ITEMS = {
   donor: [
     { key: 'donor-overview', label: 'Overview', path: '/donor/dashboard', icon: LayoutDashboard },
-    { key: 'donor-create', label: 'Post Surplus Food', path: '/donor/donate', icon: PlusCircle },
+    { key: 'donor-create', label: 'Create Donation', path: '/donor/donate', icon: PlusCircle },
     { key: 'donor-listings', label: 'My Donations', path: '/donor/donations', icon: Package },
-    { key: 'donor-queue', label: 'Match Queue', path: '/donor/matches', icon: Users },
-    { key: 'donor-handovers', label: 'Handovers', path: '/donor/handovers', icon: CheckCircle2 },
+    { key: 'donor-requests', label: 'Incoming Requests', path: '/donor/requests', icon: Inbox },
+    { key: 'donor-pickups', label: 'Pickup Management', path: '/donor/pickups', icon: Truck },
     { key: 'donor-notifications', label: 'Notifications', path: '/donor/notifications', icon: Bell },
+    { key: 'donor-profile', label: 'Profile', path: '/donor/profile', icon: User },
+    { key: 'donor-settings', label: 'Settings', path: '/donor/settings', icon: Settings },
   ],
   receiver: [
     { key: 'receiver-overview', label: 'Overview', path: '/receiver/dashboard', icon: LayoutDashboard },
-    { key: 'receiver-discover', label: 'Nearby Food', path: '/receiver/discover', icon: MapPin },
-    { key: 'receiver-queue', label: 'Priority Queue', path: '/receiver/queue', icon: Clock },
-    { key: 'receiver-reservations', label: 'Reservations', path: '/receiver/reservations', icon: ClipboardList },
-    { key: 'receiver-handovers', label: 'Handovers', path: '/receiver/handovers', icon: CheckCircle2 },
-    { key: 'receiver-preferences', label: 'Preferences', path: '/receiver/preferences', icon: SlidersHorizontal },
+    { key: 'receiver-discover', label: 'Find Food', path: '/receiver/discover', icon: MapPin },
+    { key: 'receiver-requests', label: 'My Requests', path: '/receiver/requests', icon: ClipboardList },
+    { key: 'receiver-saved', label: 'Saved Donations', path: '/receiver/saved', icon: Bookmark },
+    { key: 'receiver-pickups', label: 'Pickup Management', path: '/receiver/pickups', icon: Truck },
+    { key: 'receiver-requirements', label: 'Food Requirements', path: '/receiver/requirements', icon: SlidersHorizontal },
+    { key: 'receiver-notifications', label: 'Notifications', path: '/receiver/notifications', icon: Bell },
+    { key: 'receiver-profile', label: 'Organization Profile', path: '/receiver/profile', icon: Building2 },
+    { key: 'receiver-settings', label: 'Settings', path: '/receiver/settings', icon: Settings },
   ],
   admin: [
     { key: 'admin-overview', label: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard },

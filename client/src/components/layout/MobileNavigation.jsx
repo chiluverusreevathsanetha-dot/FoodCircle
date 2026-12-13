@@ -168,7 +168,7 @@ export default function MobileNavigation({
                 onLogout()
               }}
             >
-              Sign out
+              Logout
             </Button>
           )}
         </div>

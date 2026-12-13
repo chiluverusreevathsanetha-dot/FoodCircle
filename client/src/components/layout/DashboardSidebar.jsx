@@ -88,14 +88,14 @@ export default function DashboardSidebar({
                   collapsed ? 'justify-center px-2.5' : 'gap-3 px-3.5'
                 } ${
                   active
-                    ? 'bg-brand-light text-brand-primary'
-                    : 'text-brand-text hover:bg-brand-surface hover:text-brand-primary'
+                    ? 'bg-brand-sage text-brand-forest font-semibold'
+                    : 'text-brand-text hover:bg-brand-cream hover:text-brand-forest'
                 }`}
               >
                 {Icon && (
                   <Icon
                     className={`h-4 w-4 shrink-0 ${
-                      active ? 'text-brand-primary' : 'text-brand-muted'
+                      active ? 'text-brand-forest' : 'text-brand-muted'
                     }`}
                     aria-hidden="true"
                   />
@@ -123,13 +123,13 @@ export default function DashboardSidebar({
             <button
               type="button"
               onClick={onLogout}
-              title={collapsed ? 'Sign out' : undefined}
+              title={collapsed ? 'Logout' : undefined}
               className={`flex w-full items-center rounded-xl py-2.5 text-sm font-medium text-brand-text transition-colors hover:bg-red-50 hover:text-red-700 cursor-pointer ${
                 collapsed ? 'justify-center px-2.5' : 'gap-3 px-3.5'
               }`}
             >
               <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
-              {!collapsed && <span>Sign out</span>}
+              {!collapsed && <span>Logout</span>}
             </button>
           )}
         </div>

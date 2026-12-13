@@ -1,5 +1,5 @@
 import {
-  HandHeart,
+  CheckCircle2,
   HeartHandshake,
   Leaf,
   PackagePlus,
@@ -12,6 +12,8 @@ import donorFoodImg from '../assets/donor-surplus-food.jpg'
 import foodBakeryImg from '../assets/food-bakery.jpg'
 import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
+import heroFoodImg from '../assets/hero-food-rescue.jpg'
+import storyBridgeImg from '../assets/story-community-bridge.jpg'
 
 /**
  * Clearly labelled demo statistics until connected to live backend data.
@@ -116,24 +118,69 @@ export const COMMUNITY_STORY_ROLES = [
   },
 ]
 
+/**
+ * Clearly labelled demo impact cards for the Community Impact section.
+ */
+export const COMMUNITY_IMPACT_CARDS = [
+  {
+    id: 'impact-meals',
+    value: '12,500+',
+    label: 'Meals Rescued',
+    note: 'Demo metric',
+    icon: Utensils,
+  },
+  {
+    id: 'impact-donors',
+    value: '1,200+',
+    label: 'Food Donors',
+    note: 'Demo metric',
+    icon: Store,
+  },
+  {
+    id: 'impact-receivers',
+    value: '850+',
+    label: 'Community Receivers',
+    note: 'Demo metric',
+    icon: Users,
+  },
+  {
+    id: 'impact-handovers',
+    value: '4,800+',
+    label: 'Successful Handovers',
+    note: 'Demo metric',
+    icon: CheckCircle2,
+  },
+]
+
 export const HOW_IT_WORKS_STEPS = [
   {
     step: '01',
+    label: 'Step 1',
     title: 'Donate Food',
-    description: 'List your surplus food with portions, pickup time, and location.',
+    description:
+      'Donors share details of their surplus food and available pickup times.',
+    image: donorFoodImg,
+    alt: 'Freshly packed surplus meals and baked goods ready to be listed for donation',
     icon: PackagePlus,
   },
   {
     step: '02',
+    label: 'Step 2',
     title: 'Connect',
-    description: 'Find nearby people and organizations ready to receive food.',
+    description:
+      'Nearby eligible receivers discover donations and submit requests.',
+    image: heroFoodImg,
+    alt: 'Community volunteers organizing rescued food boxes for nearby distribution',
     icon: Users,
   },
   {
     step: '03',
-    title: 'Make an Impact',
+    label: 'Step 3',
+    title: 'Complete the Handover',
     description:
-      'Help reduce food waste and support communities around you.',
-    icon: HandHeart,
+      'Donors and receivers coordinate pickup and complete the food handover.',
+    image: storyBridgeImg,
+    alt: 'Donor handing an insulated food crate to smiling community receivers during pickup',
+    icon: CheckCircle2,
   },
 ]
