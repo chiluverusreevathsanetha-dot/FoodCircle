@@ -46,8 +46,8 @@ export default function RequestDecisionModal({
     }
 
     const parsed = Number(allocatedQty)
-    if (!allocatedQty || Number.isNaN(parsed) || parsed <= 0) {
-      setError('Please enter a valid quantity greater than 0.')
+    if (!allocatedQty || Number.isNaN(parsed) || !Number.isInteger(parsed) || parsed < 1) {
+      setError('Please enter a valid whole number quantity of at least 1.')
       return
     }
     if (parsed > remainingQuantity) {
@@ -155,7 +155,7 @@ export default function RequestDecisionModal({
             type="number"
             min="1"
             max={maxAllocatable}
-            step="any"
+            step="1"
             required
             value={allocatedQty}
             onChange={(event) => {

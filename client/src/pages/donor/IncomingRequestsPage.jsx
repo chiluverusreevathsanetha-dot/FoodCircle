@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   Building2,
@@ -51,6 +51,7 @@ function formatSubmittedDate(iso) {
  */
 export default function IncomingRequestsPage() {
   const navigate = useNavigate()
+  const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
   const [searchParams] = useSearchParams()
   const initialDonationFilter = searchParams.get('donation') || 'All'
 
@@ -117,13 +118,14 @@ export default function IncomingRequestsPage() {
   }, [requests])
 
   const filteredRequests = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
+    const query = (searchQuery.trim() || headerSearch.trim()).toLowerCase()
 
     return requests
       .filter((item) => {
         if (
           query &&
-          !item.organizationName.toLowerCase().includes(query)
+          !item.organizationName.toLowerCase().includes(query) &&
+          !item.donationName.toLowerCase().includes(query)
         ) {
           return false
         }
@@ -140,15 +142,17 @@ export default function IncomingRequestsPage() {
         const timeB = new Date(b.submittedAt).getTime()
         return sortOrder === 'newest' ? timeB - timeA : timeA - timeB
       })
-  }, [requests, searchQuery, donationFilter, statusFilter, sortOrder])
+  }, [requests, searchQuery, headerSearch, donationFilter, statusFilter, sortOrder])
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
+    Boolean(headerSearch.trim()) ||
     donationFilter !== 'All' ||
     statusFilter !== 'All'
 
   const handleResetFilters = () => {
     setSearchQuery('')
+    setHeaderSearch?.('')
     setDonationFilter('All')
     setStatusFilter('All')
     setSortOrder('newest')
@@ -161,6 +165,7 @@ export default function IncomingRequestsPage() {
     const currentRemaining = donationStock?.remainingQuantity ?? 0
 
     if (
+      !Number.isInteger(allocatedQty) ||
       allocatedQty <= 0 ||
       allocatedQty > currentRemaining ||
       allocatedQty > target.requestedQuantity
@@ -168,13 +173,17 @@ export default function IncomingRequestsPage() {
       return
     }
 
-    setInventory((prev) => ({
-      ...prev,
-      [target.donationId]: {
-        ...prev[target.donationId],
-        remainingQuantity: Math.max(0, currentRemaining - allocatedQty),
-      },
-    }))
+    setInventory((prev) => {
+      const existing = prev[target.donationId]
+      const baseRemaining = existing?.remainingQuantity ?? 0
+      return {
+        ...prev,
+        [target.donationId]: {
+          ...existing,
+          remainingQuantity: Math.max(0, baseRemaining - allocatedQty),
+        },
+      }
+    })
 
     setRequests((prev) =>
       prev.map((item) =>

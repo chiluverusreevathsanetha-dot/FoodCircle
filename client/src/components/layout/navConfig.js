@@ -1,5 +1,5 @@
 import {
-  Activity,
+  BarChart3,
   Bell,
   Bookmark,
   Building2,
@@ -10,10 +10,10 @@ import {
   Package,
   PlusCircle,
   Settings,
-  ShieldCheck,
   SlidersHorizontal,
   Truck,
   User,
+  Users,
 } from 'lucide-react'
 
 export const PUBLIC_NAV_LINKS = [
@@ -53,10 +53,13 @@ export const ROLE_NAV_ITEMS = {
   ],
   admin: [
     { key: 'admin-overview', label: 'Overview', path: '/admin/dashboard', icon: LayoutDashboard },
-    { key: 'admin-orgs', label: 'Organizations', path: '/admin/organizations', icon: Building2 },
-    { key: 'admin-donations', label: 'All Donations', path: '/admin/donations', icon: Package },
-    { key: 'admin-matching', label: 'Matching Monitor', path: '/admin/matching', icon: Activity },
-    { key: 'admin-audits', label: 'Handover Audits', path: '/admin/audits', icon: ShieldCheck },
+    { key: 'admin-users', label: 'User Management', path: '/admin/users', icon: Users },
+    { key: 'admin-orgs', label: 'Organization Management', path: '/admin/organizations', icon: Building2 },
+    { key: 'admin-donations', label: 'Donation Management', path: '/admin/donations', icon: Package },
+    { key: 'admin-requests', label: 'Request Management', path: '/admin/requests', icon: ClipboardList },
+    { key: 'admin-pickups', label: 'Pickup Monitoring', path: '/admin/pickups', icon: Truck },
+    { key: 'admin-analytics', label: 'Reports & Analytics', path: '/admin/analytics', icon: BarChart3 },
+    { key: 'admin-notifications', label: 'Notifications', path: '/admin/notifications', icon: Bell },
     { key: 'admin-settings', label: 'Settings', path: '/admin/settings', icon: Settings },
   ],
 }
@@ -64,5 +67,11 @@ export const ROLE_NAV_ITEMS = {
 export function isNavItemActive(itemPath, currentPath) {
   if (!currentPath || !itemPath) return false
   if (itemPath === '/') return currentPath === '/'
+  if (
+    itemPath.endsWith('/dashboard') &&
+    currentPath === itemPath.slice(0, -'/dashboard'.length)
+  ) {
+    return true
+  }
   return currentPath === itemPath || currentPath.startsWith(`${itemPath}/`)
 }

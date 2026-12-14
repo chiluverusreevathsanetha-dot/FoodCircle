@@ -38,9 +38,14 @@ export default function EditDonationModal({
     }
   }
 
+  const isLocked =
+    donation.status === 'Completed' ||
+    donation.status === 'Expired' ||
+    donation.status === 'Cancelled'
+
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (donation.status === 'Completed') return
+    if (isLocked) return
 
     const nextErrors = {}
     const total = Number(form.totalQuantity)
@@ -76,6 +81,15 @@ export default function EditDonationModal({
       return
     }
 
+    let nextStatus = donation.status
+    if (available === 0) {
+      nextStatus = 'Fully Reserved'
+    } else if (available < total) {
+      nextStatus = 'Partially Reserved'
+    } else {
+      nextStatus = 'Available'
+    }
+
     onSave({
       ...donation,
       foodName: form.foodName.trim(),
@@ -87,6 +101,7 @@ export default function EditDonationModal({
       pickupLocation: form.pickupLocation.trim(),
       pickupTime: form.pickupTime.trim(),
       transportationPreference: form.transportationPreference,
+      status: nextStatus,
     })
   }
 

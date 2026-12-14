@@ -1,7 +1,6 @@
 import { useState } from 'react'
-import { CheckCircle2, Package } from 'lucide-react'
-import { Badge, Button, Input, Modal, Select, Textarea } from '../common'
-import { TRANSPORT_PREFERENCE_OPTIONS } from '../../data/donationFormOptions.js'
+import { CheckCircle2, Package, Truck } from 'lucide-react'
+import { Badge, Button, Input, Modal, Textarea } from '../common'
 
 /**
  * Receiver modal to submit a demo food request for a chosen free donation listing.
@@ -19,7 +18,6 @@ export default function RequestFoodModal({
   const [pickupTime, setPickupTime] = useState(
     () => donation?.pickupAvailability || '',
   )
-  const [transportOption, setTransportOption] = useState('Receiver will collect')
   const [notes, setNotes] = useState('')
   const [error, setError] = useState('')
   const [submittedDemo, setSubmittedDemo] = useState(false)
@@ -28,6 +26,21 @@ export default function RequestFoodModal({
 
   const handleSubmit = (event) => {
     event.preventDefault()
+
+    const isUnsafeOrUnavailable =
+      !donation.isSafeAndActive ||
+      donation.availableQuantity <= 0 ||
+      donation.availabilityStatus === 'Expired' ||
+      donation.availabilityStatus === 'Cancelled' ||
+      donation.availabilityStatus === 'Unavailable' ||
+      (donation.safetyDeadlineIso
+        ? new Date(donation.safetyDeadlineIso).getTime() <= Date.now()
+        : false)
+
+    if (isUnsafeOrUnavailable) {
+      setError('This food donation is expired or no longer available for requests.')
+      return
+    }
 
     const qty = Number(requestedQty)
     const people = Number(beneficiaries)
@@ -115,18 +128,29 @@ export default function RequestFoodModal({
           noValidate
           className="space-y-4"
         >
-          <div className="flex items-start gap-3 rounded-2xl border border-brand-border bg-brand-cream/70 p-3.5 text-xs sm:text-sm">
-            <Package className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" aria-hidden="true" />
-            <div>
-              <p className="font-bold text-brand-text">{donation.foodName}</p>
-              <p className="text-xs text-brand-muted">
-                Available:{' '}
-                <strong className="text-brand-forest">
-                  {donation.availableQuantity} {donation.quantityUnit}
-                </strong>{' '}
-                · {donation.approximateLocation}
-              </p>
+          <div className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/70 p-3.5 text-xs sm:text-sm">
+            <div className="flex items-start gap-3">
+              <Package className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" aria-hidden="true" />
+              <div>
+                <p className="font-bold text-brand-text">{donation.foodName}</p>
+                <p className="text-xs text-brand-muted">
+                  Available:{' '}
+                  <strong className="text-brand-forest">
+                    {donation.availableQuantity} {donation.quantityUnit}
+                  </strong>{' '}
+                  · {donation.approximateLocation}
+                </p>
+              </div>
             </div>
+            <p className="flex items-center gap-2 border-t border-brand-border/70 pt-2 text-xs text-brand-muted">
+              <Truck className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+              <span>
+                Donor arrangement:{' '}
+                <strong className="text-brand-text">
+                  {donation.transportationPreference}
+                </strong>
+              </span>
+            </p>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -144,7 +168,7 @@ export default function RequestFoodModal({
               }}
             />
             <Input
-              label="Beneficiaries"
+              label="Number of Beneficiaries"
               type="number"
               min="1"
               required
@@ -164,16 +188,6 @@ export default function RequestFoodModal({
               setPickupTime(event.target.value)
               if (error) setError('')
             }}
-          />
-
-          <Select
-            label="Transportation Preference"
-            value={transportOption}
-            onChange={(event) => setTransportOption(event.target.value)}
-            options={TRANSPORT_PREFERENCE_OPTIONS.map((opt) => ({
-              value: opt.value,
-              label: opt.label,
-            }))}
           />
 
           <Textarea

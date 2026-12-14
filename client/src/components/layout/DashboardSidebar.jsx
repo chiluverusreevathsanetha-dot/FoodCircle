@@ -44,6 +44,8 @@ export default function DashboardSidebar({
         >
           <BrandLogo
             compact={collapsed}
+            brandLabel={role === 'admin' ? 'Admin' : ''}
+            href={`/${role}/dashboard`}
             onClick={onNavigate ? (path) => onNavigate(path) : undefined}
           />
           {!collapsed && onToggleCollapse && (

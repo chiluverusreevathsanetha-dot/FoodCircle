@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import {
   Building2,
   Calendar,
@@ -39,6 +39,7 @@ import { updateDonorPickupStatus } from '../../services'
  */
 export default function DonorPickupManagementPage() {
   const navigate = useNavigate()
+  const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
 
   // Only accepted requests appear in pickup management
   const [pickups, setPickups] = useState(() =>
@@ -107,7 +108,7 @@ export default function DonorPickupManagementPage() {
   }, [acceptedPickups])
 
   const filteredPickups = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
+    const query = (searchQuery.trim() || headerSearch.trim()).toLowerCase()
 
     return acceptedPickups.filter((item) => {
       if (query) {
@@ -120,12 +121,16 @@ export default function DonorPickupManagementPage() {
       }
       return true
     })
-  }, [acceptedPickups, searchQuery, statusFilter])
+  }, [acceptedPickups, searchQuery, headerSearch, statusFilter])
 
-  const hasActiveFilters = Boolean(searchQuery.trim()) || statusFilter !== 'All'
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    Boolean(headerSearch.trim()) ||
+    statusFilter !== 'All'
 
   const handleResetFilters = () => {
     setSearchQuery('')
+    setHeaderSearch?.('')
     setStatusFilter('All')
   }
 

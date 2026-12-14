@@ -61,6 +61,40 @@ export function deleteDonorNotification(notificationId) {
 }
 
 /**
+ * Fetches receiver notifications from the backend REST API.
+ */
+export function fetchReceiverNotifications() {
+  return requestNotificationApi('/receiver/notifications', 'GET')
+}
+
+/**
+ * Marks a single receiver notification as read on the backend.
+ */
+export function markReceiverNotificationRead(notificationId) {
+  return requestNotificationApi(
+    `/receiver/notifications/${notificationId}/read`,
+    'PATCH',
+  )
+}
+
+/**
+ * Marks all receiver notifications as read on the backend.
+ */
+export function markAllReceiverNotificationsRead() {
+  return requestNotificationApi('/receiver/notifications/read-all', 'PATCH')
+}
+
+/**
+ * Deletes a receiver notification on the backend.
+ */
+export function deleteReceiverNotification(notificationId) {
+  return requestNotificationApi(
+    `/receiver/notifications/${notificationId}`,
+    'DELETE',
+  )
+}
+
+/**
  * Placeholder subscription hook for future Socket.IO notification events.
  * Returns an unsubscribe cleanup callback.
  */

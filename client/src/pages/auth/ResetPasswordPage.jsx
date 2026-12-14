@@ -32,7 +32,7 @@ const PASSWORD_RULES = [
   {
     id: 'special',
     label: 'At least one special character',
-    test: (value) => /[^A-Za-z0-9]/.test(value),
+    test: (value) => /[^A-Za-z0-9\s]/.test(value),
   },
 ]
 
@@ -95,6 +95,12 @@ export default function ResetPasswordPage() {
     if (!validateForm()) return
 
     if (import.meta.env.VITE_ENABLE_AUTH_API === 'true') {
+      if (!resetToken) {
+        setApiError(
+          'Missing or invalid password reset link. Please request a new reset link.',
+        )
+        return
+      }
       setIsSubmitting(true)
       try {
         await resetPassword({ token: resetToken, password })
@@ -205,6 +211,9 @@ export default function ResetPasswordPage() {
                   variant="outline"
                   onClick={() => {
                     setIsDemoComplete(false)
+                    setShowPassword(false)
+                    setShowConfirmPassword(false)
+                    setApiError('')
                     setErrors({})
                   }}
                 >
@@ -234,6 +243,18 @@ export default function ResetPasswordPage() {
                 <h1 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-4xl">
                   Create a New Password
                 </h1>
+                {!resetToken && (
+                  <div className="rounded-xl border border-amber-200 bg-brand-yellow/60 px-3.5 py-2.5 text-xs text-brand-forest">
+                    Demo preview notice: No reset token was provided in the URL.{' '}
+                    <Link
+                      to="/forgot-password"
+                      className="font-semibold underline hover:text-brand-primary"
+                    >
+                      Request a reset link
+                    </Link>
+                    .
+                  </div>
+                )}
 
                 <p className="text-sm leading-6 text-brand-muted sm:text-base">
                   Choose a strong new password to secure your ShareBite account.

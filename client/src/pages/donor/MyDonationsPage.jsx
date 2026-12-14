@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import {
   BookmarkCheck,
   Calendar,
@@ -57,6 +57,7 @@ const ACTIVE_STATUSES = new Set([
  */
 export default function MyDonationsPage() {
   const navigate = useNavigate()
+  const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
 
   const [donations, setDonations] = useState(DEMO_DONOR_DONATIONS)
   const [searchQuery, setSearchQuery] = useState('')
@@ -113,7 +114,7 @@ export default function MyDonationsPage() {
   }, [donations])
 
   const filteredDonations = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
+    const query = (searchQuery.trim() || headerSearch.trim()).toLowerCase()
 
     return donations
       .filter((item) => {
@@ -133,22 +134,26 @@ export default function MyDonationsPage() {
         const timeB = new Date(b.createdAt).getTime()
         return sortOrder === 'newest' ? timeB - timeA : timeA - timeB
       })
-  }, [donations, searchQuery, categoryFilter, statusFilter, sortOrder])
+  }, [donations, searchQuery, headerSearch, categoryFilter, statusFilter, sortOrder])
 
   const hasActiveFilters =
     Boolean(searchQuery.trim()) ||
+    Boolean(headerSearch.trim()) ||
     categoryFilter !== 'All' ||
     statusFilter !== 'All'
 
   const handleResetFilters = () => {
     setSearchQuery('')
+    setHeaderSearch?.('')
     setCategoryFilter('All')
     setStatusFilter('All')
     setSortOrder('newest')
   }
 
   const handleSaveEdit = (updated) => {
-    if (updated.status === 'Completed') return
+    if (!ACTIVE_STATUSES.has(updated.status) && updated.status !== 'Available') {
+      return
+    }
 
     setDonations((prev) =>
       prev.map((item) => (item.id === updated.id ? updated : item)),
@@ -348,6 +353,7 @@ export default function MyDonationsPage() {
           {filteredDonations.map((item) => {
             const isCompleted = item.status === 'Completed'
             const isCancelled = item.status === 'Cancelled'
+            const isEditable = ACTIVE_STATUSES.has(item.status)
             const capacityPercent =
               item.totalQuantity > 0
                 ? Math.min(
@@ -442,15 +448,15 @@ export default function MyDonationsPage() {
                       <Button
                         variant="secondary"
                         size="sm"
-                        disabled={isCompleted}
+                        disabled={!isEditable}
                         title={
-                          isCompleted
-                            ? 'Completed donations cannot be edited'
+                          !isEditable
+                            ? `${item.status} donations cannot be edited`
                             : 'Edit donation'
                         }
                         leftIcon={<Pencil className="h-3.5 w-3.5" />}
                         onClick={() => {
-                          if (!isCompleted) setEditingDonation(item)
+                          if (isEditable) setEditingDonation(item)
                         }}
                       >
                         Edit Donation
@@ -509,7 +515,7 @@ export default function MyDonationsPage() {
         isOpen={Boolean(detailsDonation)}
         onClose={() => setDetailsDonation(null)}
         onEdit={(target) => {
-          if (target.status !== 'Completed') setEditingDonation(target)
+          if (ACTIVE_STATUSES.has(target.status)) setEditingDonation(target)
         }}
         onManageRequests={(target) =>
           navigate(`/donor/requests?donation=${target.id}`)

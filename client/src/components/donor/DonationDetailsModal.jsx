@@ -25,7 +25,10 @@ export default function DonationDetailsModal({
 }) {
   if (!donation) return null
 
-  const isCompleted = donation.status === 'Completed'
+  const isEditable =
+    donation.status === 'Available' ||
+    donation.status === 'Partially Reserved' ||
+    donation.status === 'Fully Reserved'
 
   return (
     <Modal
@@ -39,7 +42,7 @@ export default function DonationDetailsModal({
           <Button variant="outline" onClick={onClose}>
             Close
           </Button>
-          {!isCompleted && (
+          {isEditable && (
             <Button
               variant="secondary"
               onClick={() => {

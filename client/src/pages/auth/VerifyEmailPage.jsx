@@ -34,21 +34,27 @@ export default function VerifyEmailPage() {
   const [digits, setDigits] = useState(Array(OTP_LENGTH).fill(''))
   const [error, setError] = useState('')
   const [statusNote, setStatusNote] = useState('')
-  const [resendSeconds, setResendSeconds] = useState(RESEND_COOLDOWN_SECONDS)
-  const [expirySeconds, setExpirySeconds] = useState(OTP_EXPIRY_SECONDS)
+  const [resendDeadline, setResendDeadline] = useState(
+    () => Date.now() + RESEND_COOLDOWN_SECONDS * 1000,
+  )
+  const [expiryDeadline, setExpiryDeadline] = useState(
+    () => Date.now() + OTP_EXPIRY_SECONDS * 1000,
+  )
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isResending, setIsResending] = useState(false)
   const [isDemoVerified, setIsDemoVerified] = useState(false)
 
   const inputRefs = useRef([])
+  const resendSeconds = Math.max(0, Math.ceil((resendDeadline - nowMs) / 1000))
+  const expirySeconds = Math.max(0, Math.ceil((expiryDeadline - nowMs) / 1000))
   const isExpired = expirySeconds <= 0
 
   useEffect(() => {
     if (isDemoVerified) return undefined
 
     const timer = window.setInterval(() => {
-      setResendSeconds((prev) => (prev > 0 ? prev - 1 : 0))
-      setExpirySeconds((prev) => (prev > 0 ? prev - 1 : 0))
+      setNowMs(Date.now())
     }, 1000)
 
     return () => window.clearInterval(timer)
@@ -63,14 +69,31 @@ export default function VerifyEmailPage() {
   }
 
   const handleDigitChange = (index, rawValue) => {
+    if (isExpired) return
     const numericOnly = rawValue.replace(/\D/g, '')
     if (error) setError('')
     if (statusNote) setStatusNote('')
 
-    if (!numericOnly) {
+    if (rawValue === '') {
       const next = [...digits]
       next[index] = ''
       setDigits(next)
+      return
+    }
+
+    if (!numericOnly) {
+      return
+    }
+
+    // Overwrite single box when user types a new digit over an existing one
+    if (numericOnly.length === 2 && digits[index]) {
+      const typedDigit = numericOnly[numericOnly.length - 1]
+      const next = [...digits]
+      next[index] = typedDigit
+      setDigits(next)
+      if (index < OTP_LENGTH - 1) {
+        focusBox(index + 1)
+      }
       return
     }
 
@@ -163,6 +186,10 @@ export default function VerifyEmailPage() {
     }
 
     if (import.meta.env.VITE_ENABLE_AUTH_API === 'true') {
+      if (!registeredEmail) {
+        setError('Missing email address for verification. Return to registration or login.')
+        return
+      }
       setIsSubmitting(true)
       try {
         await verifyEmailCode({ email: registeredEmail, otp })
@@ -186,14 +213,20 @@ export default function VerifyEmailPage() {
     if (resendSeconds > 0 || isResending) return
 
     setError('')
-    setDigits(Array(OTP_LENGTH).fill(''))
 
     if (import.meta.env.VITE_ENABLE_AUTH_API === 'true') {
+      if (!registeredEmail) {
+        setError('Missing email address to resend verification code.')
+        return
+      }
       setIsResending(true)
       try {
         await resendVerificationCode(registeredEmail)
-        setResendSeconds(RESEND_COOLDOWN_SECONDS)
-        setExpirySeconds(OTP_EXPIRY_SECONDS)
+        const now = Date.now()
+        setDigits(Array(OTP_LENGTH).fill(''))
+        setNowMs(now)
+        setResendDeadline(now + RESEND_COOLDOWN_SECONDS * 1000)
+        setExpiryDeadline(now + OTP_EXPIRY_SECONDS * 1000)
         setStatusNote('A new verification code has been requested.')
         focusBox(0)
       } catch (err) {
@@ -204,8 +237,11 @@ export default function VerifyEmailPage() {
       return
     }
 
-    setResendSeconds(RESEND_COOLDOWN_SECONDS)
-    setExpirySeconds(OTP_EXPIRY_SECONDS)
+    const now = Date.now()
+    setDigits(Array(OTP_LENGTH).fill(''))
+    setNowMs(now)
+    setResendDeadline(now + RESEND_COOLDOWN_SECONDS * 1000)
+    setExpiryDeadline(now + OTP_EXPIRY_SECONDS * 1000)
     setStatusNote(
       'Frontend demo reset: timer restarted without sending a real email.',
     )
@@ -373,7 +409,7 @@ export default function VerifyEmailPage() {
                         type="text"
                         inputMode="numeric"
                         pattern="[0-9]*"
-                        maxLength={1}
+                        disabled={isExpired}
                         autoComplete={index === 0 ? 'one-time-code' : 'off'}
                         aria-label={`Verification digit ${index + 1}`}
                         aria-invalid={Boolean(error) || isExpired}

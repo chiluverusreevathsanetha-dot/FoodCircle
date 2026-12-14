@@ -58,6 +58,13 @@ export function validateDonationForm(form) {
     errors.foodSafetyDeadline = 'Please enter the food safety deadline.'
   }
 
+  if (form.preparationDateTime && form.availableFrom) {
+    if (new Date(form.availableFrom) < new Date(form.preparationDateTime)) {
+      errors.availableFrom =
+        'Pickup start time cannot be earlier than preparation time.'
+    }
+  }
+
   if (form.availableFrom && form.availableUntil) {
     if (new Date(form.availableUntil) <= new Date(form.availableFrom)) {
       errors.availableUntil =
@@ -81,6 +88,11 @@ export function validateDonationForm(form) {
       errors.foodSafetyDeadline =
         'Food safety deadline cannot be later than the actual safe-consumption deadline.'
     }
+  }
+
+  if (form.foodSafetyDeadline && new Date(form.foodSafetyDeadline) <= new Date()) {
+    errors.foodSafetyDeadline =
+      'Food safety deadline must be in the future.'
   }
 
   if (form.availableUntil && form.foodSafetyDeadline) {

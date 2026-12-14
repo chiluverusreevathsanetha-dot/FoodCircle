@@ -1,4 +1,5 @@
 import {
+  AlertCircle,
   Bookmark,
   BookmarkCheck,
   Building2,
@@ -25,6 +26,13 @@ export default function ReceiverDonationDetailsModal({
   onRequestFood,
 }) {
   if (!donation) return null
+
+  const isUnavailable =
+    !donation.isSafeAndActive ||
+    donation.availableQuantity <= 0 ||
+    donation.availabilityStatus === 'Expired' ||
+    donation.availabilityStatus === 'Cancelled' ||
+    donation.availabilityStatus === 'Unavailable'
 
   return (
     <Modal
@@ -53,7 +61,9 @@ export default function ReceiverDonationDetailsModal({
           </Button>
           <Button
             variant="primary"
+            disabled={isUnavailable}
             onClick={() => {
+              if (isUnavailable) return
               onClose()
               onRequestFood(donation)
             }}
@@ -64,6 +74,17 @@ export default function ReceiverDonationDetailsModal({
       }
     >
       <div className="space-y-5">
+        {isUnavailable && (
+          <div
+            role="alert"
+            className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800 sm:text-sm"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
+            <span>
+              This donation is currently <strong>{donation.availabilityStatus}</strong> and can no longer be requested.
+            </span>
+          </div>
+        )}
         <div className="overflow-hidden rounded-2xl border border-brand-border">
           <img
             src={donation.image}
@@ -104,11 +125,18 @@ export default function ReceiverDonationDetailsModal({
               <strong>Pickup Schedule:</strong> {donation.pickupAvailability}
             </span>
           </div>
-          <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+          <div className="flex items-start gap-2 sm:col-span-2 rounded-xl border border-brand-primary/20 bg-brand-sage/45 px-3 py-2.5">
+            <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Transportation:</strong>{' '}
+              <strong>Transportation Arrangement (Set by Donor):</strong>{' '}
               {donation.transportationPreference}
+              <span className="block text-xs text-brand-muted mt-0.5">
+                {donation.transportationPreference === 'Donor will deliver'
+                  ? 'The donor has offered to deliver this food to the matched receiver.'
+                  : donation.transportationPreference === 'Receiver will collect'
+                    ? 'Receivers are expected to arrange pickup from the donor’s approximate area.'
+                    : 'Transportation will be coordinated between donor and receiver after acceptance.'}
+              </span>
             </span>
           </div>
           <div className="flex items-center gap-2">

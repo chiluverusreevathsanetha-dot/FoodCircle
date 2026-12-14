@@ -11,13 +11,20 @@ export default function PublicLayout() {
   const handleNavigate = (path) => {
     if (path.startsWith('/#')) {
       const hashId = path.slice(2)
+      const scrollToTarget = (attempt = 0) => {
+        const element = document.getElementById(hashId)
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth' })
+        } else if (attempt < 5) {
+          window.setTimeout(() => scrollToTarget(attempt + 1), 60)
+        }
+      }
+
       if (location.pathname !== '/') {
-        navigate('/')
-        window.setTimeout(() => {
-          document.getElementById(hashId)?.scrollIntoView({ behavior: 'smooth' })
-        }, 80)
+        navigate(`/#${hashId}`)
+        window.setTimeout(() => scrollToTarget(0), 60)
       } else {
-        document.getElementById(hashId)?.scrollIntoView({ behavior: 'smooth' })
+        scrollToTarget(0)
       }
       return
     }

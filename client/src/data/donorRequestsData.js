@@ -59,7 +59,7 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: null,
     foodRequirements: 'Warm vegetarian cooked meals suitable for school-age children.',
     dietaryRestrictions: 'Vegetarian only, mild spice preferred, no nuts.',
-    transportationPreference: 'Receiver will collect using shelter van.',
+    transportationPreference: 'Receiver will collect (Donor arrangement)',
     additionalMessage:
       'We can arrive promptly at 7:00 PM with clean insulated food carriers.',
   },
@@ -79,7 +79,7 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: null,
     foodRequirements: 'Soft, easily digestible vegetarian dinner portions.',
     dietaryRestrictions: 'Low oil, vegetarian, no peanuts.',
-    transportationPreference: 'Volunteer pickup or donor drop-off if available.',
+    transportationPreference: 'Receiver will collect (Donor arrangement)',
     additionalMessage:
       'Even a partial share of 10 meal packs would greatly help our evening meal service.',
   },
@@ -99,7 +99,7 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: null,
     foodRequirements: 'Bread loaves and breakfast items for morning community breakfast.',
     dietaryRestrictions: 'Vegetarian baked goods preferred.',
-    transportationPreference: 'Receiver will collect via two-wheeler courier.',
+    transportationPreference: 'Receiver will collect (Donor arrangement)',
     additionalMessage:
       'Requested 12 packets, happy to collect whatever remaining packets are available.',
   },
@@ -119,7 +119,7 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: 10,
     foodRequirements: 'Packaged loaves and pastries for evening outreach.',
     dietaryRestrictions: 'None specified.',
-    transportationPreference: 'Receiver will collect.',
+    transportationPreference: 'Receiver will collect (Donor arrangement)',
     additionalMessage: 'Our volunteer team is nearby and ready for pickup.',
   },
   {
@@ -138,8 +138,8 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: null,
     foodRequirements: 'Fresh fruits and greens for midday nutrition packets.',
     dietaryRestrictions: 'Plant-based produce only.',
-    transportationPreference: 'Receiver will collect.',
-    additionalMessage: 'Can send two volunteers with crates.',
+    transportationPreference: 'Donor will deliver (Donor arrangement)',
+    additionalMessage: 'Donor delivery scheduled in late afternoon window.',
   },
   {
     id: 'req-206',
@@ -157,7 +157,7 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: null,
     foodRequirements: 'Packed dinner meals.',
     dietaryRestrictions: 'Vegetarian.',
-    transportationPreference: 'Donor will deliver.',
+    transportationPreference: 'Donor will deliver (Donor arrangement)',
     additionalMessage: 'Thank you for considering our center.',
   },
   {
@@ -176,7 +176,7 @@ export const DEMO_INCOMING_REQUESTS = [
     allocatedQuantity: null,
     foodRequirements: 'Bakery items for evening tea.',
     dietaryRestrictions: 'Vegetarian.',
-    transportationPreference: 'Receiver will collect.',
+    transportationPreference: 'Receiver will collect (Donor arrangement)',
     additionalMessage: 'Cancelled by receiver after receiving another local donation.',
   },
 ]

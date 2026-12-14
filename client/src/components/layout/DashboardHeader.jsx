@@ -101,7 +101,7 @@ export default function DashboardHeader({
               type="search"
               aria-label={searchPlaceholder}
               placeholder={searchPlaceholder}
-              value={searchValue}
+              value={onSearchChange ? (searchValue ?? '') : undefined}
               onChange={
                 onSearchChange
                   ? (event) => onSearchChange(event.target.value)

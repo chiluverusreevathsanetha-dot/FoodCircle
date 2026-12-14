@@ -6,6 +6,7 @@ import { Heart } from 'lucide-react'
 export default function BrandLogo({
   compact = false,
   showTagline = false,
+  brandLabel = '',
   theme = 'light',
   href = '/',
   onClick,
@@ -38,6 +39,17 @@ export default function BrandLogo({
             <span className={isDark ? 'text-brand-sage' : 'text-brand-primary'}>
               Bite
             </span>
+            {brandLabel && (
+              <span
+                className={`ml-1.5 rounded-md px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wider ${
+                  isDark
+                    ? 'bg-brand-sage text-brand-forest'
+                    : 'bg-brand-sage text-brand-forest'
+                }`}
+              >
+                {brandLabel}
+              </span>
+            )}
           </span>
           {showTagline && (
             <span

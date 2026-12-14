@@ -4,13 +4,11 @@ import {
   Bookmark,
   BookmarkCheck,
   Building2,
-  Calendar,
   Clock,
   Eye,
   Heart,
   MapPin,
   Package,
-  Search,
   ShieldCheck,
 } from 'lucide-react'
 import {
@@ -18,141 +16,56 @@ import {
   Button,
   Card,
   EmptyState,
-  Input,
   PageHeading,
-  Select,
 } from '../../components/common'
 import {
   ReceiverDonationDetailsModal,
   RequestFoodModal,
 } from '../../components/receiver'
-import {
-  DIETARY_TYPE_OPTIONS,
-  FOOD_CATEGORY_OPTIONS,
-} from '../../data/donationFormOptions.js'
-import {
-  DEMO_AVAILABLE_DONATIONS,
-  RECEIVER_DISTANCE_OPTIONS,
-  RECEIVER_PICKUP_WINDOW_OPTIONS,
-  RECEIVER_QUANTITY_OPTIONS,
-  RECEIVER_SORT_OPTIONS,
-} from '../../data/receiverDonationsData.js'
+import { useSavedDonations } from '../../context'
+import { DEMO_AVAILABLE_DONATIONS } from '../../data/receiverDonationsData.js'
+import { sortDonationsByDistance } from '../../utils'
 
 /**
- * ShareBite Receiver Find Food page focused on discovering safe, free food donations nearby.
+ * ShareBite Receiver Find Food page displaying safe free food donations sorted nearest-first.
  */
 export default function FindFoodPage() {
   const navigate = useNavigate()
-
-  const [searchQuery, setSearchQuery] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('All')
-  const [distanceFilter, setDistanceFilter] = useState('all')
-  const [minQuantityFilter, setMinQuantityFilter] = useState('0')
-  const [dietaryFilter, setDietaryFilter] = useState('All')
-  const [pickupFilter, setPickupFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('nearest')
-  const [savedIds, setSavedIds] = useState([])
+  const { savedIds, toggleSaveDonation: toggleSharedSave } = useSavedDonations()
 
   const [detailsDonation, setDetailsDonation] = useState(null)
   const [requestDonation, setRequestDonation] = useState(null)
   const [demoNotice, setDemoNotice] = useState('')
+  const [evaluatedAt] = useState(() => Date.now())
 
-  // Safety guard: never display expired, unsafe, or zero-quantity donations as available
-  const safeDonations = useMemo(
-    () =>
-      DEMO_AVAILABLE_DONATIONS.filter(
-        (item) =>
-          item.isSafeAndActive &&
-          item.availableQuantity > 0 &&
-          item.availabilityStatus !== 'Expired' &&
-          item.availabilityStatus !== 'Cancelled',
-      ),
-    [],
-  )
-
-  const filteredDonations = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    const maxKm = distanceFilter === 'all' ? Infinity : Number(distanceFilter)
-    const minQty = Number(minQuantityFilter) || 0
-
-    return safeDonations
-      .filter((item) => {
-        if (query && !item.foodName.toLowerCase().includes(query)) {
-          return false
-        }
-        if (categoryFilter !== 'All' && item.category !== categoryFilter) {
-          return false
-        }
-        if (item.distanceKm > maxKm) {
-          return false
-        }
-        if (item.availableQuantity < minQty) {
-          return false
-        }
-        if (dietaryFilter !== 'All' && item.dietaryType !== dietaryFilter) {
-          return false
-        }
-        if (
-          pickupFilter !== 'all' &&
-          !item.pickupWindowTag
-            .toLowerCase()
-            .includes(pickupFilter.toLowerCase())
-        ) {
-          return false
-        }
-        return true
-      })
-      .sort((a, b) => {
-        if (sortBy === 'nearest') {
-          return a.distanceKm - b.distanceKm
-        }
-        if (sortBy === 'pickup') {
-          return a.pickupSortMinutes - b.pickupSortMinutes
-        }
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      })
-  }, [
-    safeDonations,
-    searchQuery,
-    categoryFilter,
-    distanceFilter,
-    minQuantityFilter,
-    dietaryFilter,
-    pickupFilter,
-    sortBy,
-  ])
-
-  const hasActiveFilters =
-    Boolean(searchQuery.trim()) ||
-    categoryFilter !== 'All' ||
-    distanceFilter !== 'all' ||
-    minQuantityFilter !== '0' ||
-    dietaryFilter !== 'All' ||
-    pickupFilter !== 'all'
-
-  const handleResetFilters = () => {
-    setSearchQuery('')
-    setCategoryFilter('All')
-    setDistanceFilter('all')
-    setMinQuantityFilter('0')
-    setDietaryFilter('All')
-    setPickupFilter('all')
-    setSortBy('nearest')
-  }
+  // Safety guard + ascending distance order (nearest first, farthest last; coordinate-ready)
+  const sortedDonations = useMemo(() => {
+    const safeActive = DEMO_AVAILABLE_DONATIONS.filter((item) => {
+      if (
+        !item.isSafeAndActive ||
+        item.availableQuantity <= 0 ||
+        item.availabilityStatus === 'Expired' ||
+        item.availabilityStatus === 'Cancelled' ||
+        item.availabilityStatus === 'Unavailable'
+      ) {
+        return false
+      }
+      if (item.safetyDeadlineIso) {
+        return new Date(item.safetyDeadlineIso).getTime() > evaluatedAt
+      }
+      return true
+    })
+    return sortDonationsByDistance(safeActive)
+  }, [evaluatedAt])
 
   const toggleSaveDonation = (donationId) => {
-    setSavedIds((prev) => {
-      const alreadySaved = prev.includes(donationId)
-      const next = alreadySaved
-        ? prev.filter((id) => id !== donationId)
-        : [...prev, donationId]
-      setDemoNotice(
-        alreadySaved
-          ? 'Removed from saved donations (local demo state).'
-          : 'Saved donation for quick access in this session (local demo state).',
-      )
-      return next
-    })
+    const alreadySaved = savedIds.includes(donationId)
+    toggleSharedSave(donationId)
+    setDemoNotice(
+      alreadySaved
+        ? 'Removed from saved donations (local demo state).'
+        : 'Saved donation for quick access in this session (local demo state).',
+    )
   }
 
   return (
@@ -180,13 +93,13 @@ export default function FindFoodPage() {
         }
       />
 
-      {/* Privacy & Demo Notice */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-border bg-brand-cream/70 px-4 py-2.5 text-xs text-brand-muted">
+      {/* Free Donation & Nearest-First Ordering Note */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-border bg-brand-cream/75 px-4 py-3 text-xs text-brand-muted sm:text-sm">
         <span>
-          Approximate neighborhood areas and demo distances shown — exact donor addresses and private contacts stay protected until pickup confirmation.
+          Ordered nearest to farthest using clearly labelled demo distances. Exact donor addresses stay private until pickup confirmation.
         </span>
         <span className="font-semibold text-brand-forest">
-          100% Free Donations
+          100% Free Food Donations
         </span>
       </div>
 
@@ -206,100 +119,16 @@ export default function FindFoodPage() {
         </div>
       )}
 
-      {/* Search & Filters */}
-      <Card padding="sm" className="bg-brand-cream/40">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="sm:col-span-2">
-            <Input
-              aria-label="Search by food name"
-              placeholder="Search available food by name..."
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              leftIcon={<Search className="h-4 w-4" aria-hidden="true" />}
-            />
-          </div>
-
-          <Select
-            aria-label="Filter by food category"
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
-            options={[
-              { value: 'All', label: 'All Categories' },
-              ...FOOD_CATEGORY_OPTIONS,
-            ]}
-          />
-
-          <Select
-            aria-label="Filter by maximum distance"
-            value={distanceFilter}
-            onChange={(event) => setDistanceFilter(event.target.value)}
-            options={RECEIVER_DISTANCE_OPTIONS}
-          />
-
-          <Select
-            aria-label="Filter by available quantity"
-            value={minQuantityFilter}
-            onChange={(event) => setMinQuantityFilter(event.target.value)}
-            options={RECEIVER_QUANTITY_OPTIONS}
-          />
-
-          <Select
-            aria-label="Filter by Vegetarian or Non-Vegetarian"
-            value={dietaryFilter}
-            onChange={(event) => setDietaryFilter(event.target.value)}
-            options={[
-              { value: 'All', label: 'All Dietary Types' },
-              ...DIETARY_TYPE_OPTIONS,
-            ]}
-          />
-
-          <Select
-            aria-label="Filter by pickup availability"
-            value={pickupFilter}
-            onChange={(event) => setPickupFilter(event.target.value)}
-            options={RECEIVER_PICKUP_WINDOW_OPTIONS}
-          />
-
-          <Select
-            aria-label="Sort donations"
-            value={sortBy}
-            onChange={(event) => setSortBy(event.target.value)}
-            options={RECEIVER_SORT_OPTIONS}
-          />
-        </div>
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-brand-muted">
-          <span>
-            Showing <strong>{filteredDonations.length}</strong> of{' '}
-            <strong>{safeDonations.length}</strong> active sample donations
-          </span>
-          {hasActiveFilters && (
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="font-semibold text-brand-primary hover:underline cursor-pointer"
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
-      </Card>
-
-      {/* Donations Grid */}
-      {filteredDonations.length === 0 ? (
+      {/* Donations Grid Directly Below Heading */}
+      {sortedDonations.length === 0 ? (
         <EmptyState
-          icon={<Search className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
-          title="No available food donations match your filters"
-          description="Try widening your distance or clearing category, dietary, or quantity filters."
-          action={
-            <Button variant="secondary" size="sm" onClick={handleResetFilters}>
-              Reset All Filters
-            </Button>
-          }
+          icon={<Package className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
+          title="No food donations available right now"
+          description="Check back soon as local donors publish surplus meals, produce, and baked goods."
         />
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-          {filteredDonations.map((item) => {
+          {sortedDonations.map((item) => {
             const isSaved = savedIds.includes(item.id)
 
             return (
@@ -313,7 +142,7 @@ export default function FindFoodPage() {
                   <img
                     src={item.image}
                     alt={item.alt || item.foodName}
-                    className="aspect-16/10 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="aspect-4/3 w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
                     FREE FOOD DONATION
@@ -336,18 +165,10 @@ export default function FindFoodPage() {
 
                 <div className="flex flex-1 flex-col justify-between p-5 space-y-4">
                   <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <Badge variant="neutral" size="sm">
-                          {item.category}
-                        </Badge>
-                        <Badge variant="info" size="sm">
-                          {item.dietaryType}
-                        </Badge>
-                      </div>
-                      <h3 className="text-base font-bold leading-snug text-brand-text">
+                    <div className="space-y-1">
+                      <h2 className="text-lg font-bold leading-snug text-brand-forest">
                         {item.foodName}
-                      </h3>
+                      </h2>
                       <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-primary">
                         <Building2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span>
@@ -356,7 +177,7 @@ export default function FindFoodPage() {
                       </p>
                     </div>
 
-                    <ul className="space-y-1.5 rounded-2xl border border-brand-border bg-brand-cream/65 p-3.5 text-xs text-brand-muted">
+                    <ul className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/70 p-3.5 text-xs text-brand-muted">
                       <li className="flex items-center gap-2">
                         <Package className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
                         <span>
@@ -371,17 +192,13 @@ export default function FindFoodPage() {
                         <span>
                           {item.approximateLocation} ·{' '}
                           <strong className="text-brand-text">
-                            {item.distanceKm} km (Demo)
+                            {item.resolvedDistanceKm} km (Demo)
                           </strong>
                         </span>
                       </li>
                       <li className="flex items-center gap-2">
                         <Clock className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
                         <span>Pickup: {item.pickupAvailability}</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-brand-muted" aria-hidden="true" />
-                        <span>Prepared: {item.preparationDate}</span>
                       </li>
                       <li className="flex items-center gap-2">
                         <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />

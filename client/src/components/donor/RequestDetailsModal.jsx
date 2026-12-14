@@ -169,7 +169,7 @@ export default function RequestDetailsModal({
             <p className="flex items-start gap-2 text-brand-text">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
               <span>
-                <strong>Transportation Preference:</strong>{' '}
+                <strong>Donor Transportation Arrangement:</strong>{' '}
                 {request.transportationPreference}
               </span>
             </p>

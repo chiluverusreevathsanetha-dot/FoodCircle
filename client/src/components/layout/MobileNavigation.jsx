@@ -64,10 +64,12 @@ export default function MobileNavigation({
       <aside className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-r border-brand-border bg-white shadow-xl">
         <div className="flex items-center justify-between border-b border-brand-border px-4 py-3.5">
           <BrandLogo
+            brandLabel={mode === 'dashboard' && role === 'admin' ? 'Admin' : ''}
+            href={mode === 'dashboard' ? `/${role}/dashboard` : '/'}
             onClick={
               onNavigate
-                ? () => {
-                    onNavigate('/')
+                ? (path) => {
+                    onNavigate(path)
                     onClose?.()
                   }
                 : undefined

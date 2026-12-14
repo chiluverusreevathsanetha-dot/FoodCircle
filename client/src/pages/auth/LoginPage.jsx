@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
@@ -37,6 +37,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
  * Split-screen ShareBite login page with frontend validation and backend-ready auth submission.
  */
 export default function LoginPage() {
+  const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const initialRole =
     searchParams.get('role') === 'receiver' ? 'receiver' : 'donor'
@@ -80,19 +81,32 @@ export default function LoginPage() {
 
     if (!validateForm()) return
 
+    if (import.meta.env.VITE_ENABLE_AUTH_API !== 'true') {
+      setPassword('')
+      setSubmitState({
+        type: 'error',
+        message:
+          'Frontend demo validation passed. Backend authentication API is not connected yet, so no real sign-in session was created.',
+      })
+      return
+    }
+
     setIsSubmitting(true)
     try {
-      await loginUser({
+      const response = await loginUser({
         email,
         password,
         role: accountType,
         rememberMe,
       })
 
+      setPassword('')
       setSubmitState({
         type: 'success',
         message: 'Signed in successfully.',
       })
+      const targetRole = response?.user?.role || accountType
+      navigate(`/${targetRole}/dashboard`)
     } catch (error) {
       const isNetworkFailure =
         error instanceof TypeError ||

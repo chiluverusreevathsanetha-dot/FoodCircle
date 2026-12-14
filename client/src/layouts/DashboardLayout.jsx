@@ -1,18 +1,21 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DashboardHeader, DashboardSidebar } from '../components/layout'
+import { DEMO_ADMIN_NOTIFICATIONS } from '../data/adminNotificationsData.js'
+import { DEMO_DONOR_NOTIFICATIONS } from '../data/donorNotificationsData.js'
+import { DEMO_RECEIVER_NOTIFICATIONS } from '../data/receiverNotificationsData.js'
 
 const DEFAULT_USERS = {
   donor: {
     name: 'Donor Member',
     email: 'donor@sharebite.example',
-    organization: 'Donor Account (Demo)',
+    organization: 'GreenLeaf Kitchen (Demo)',
     role: 'donor',
   },
   receiver: {
     name: 'Receiver Member',
     email: 'receiver@sharebite.example',
-    organization: 'Receiver Organization (Demo)',
+    organization: 'Asha Kiran Children’s Home (Demo)',
     role: 'receiver',
   },
   admin: {
@@ -23,22 +26,40 @@ const DEFAULT_USERS = {
   },
 }
 
-const DEFAULT_NOTIFICATIONS = [
-  {
-    id: 'demo-notif-1',
-    title: 'Sample pickup reminder',
-    message: 'Demo notification placeholder for upcoming food pickup coordination.',
-    time: 'Demo preview',
-    read: false,
-  },
-  {
-    id: 'demo-notif-2',
-    title: 'Sample receiver request',
-    message: 'Demo notification placeholder when an organization requests a listing.',
-    time: 'Demo preview',
-    read: false,
-  },
-]
+const SEARCH_HIDDEN_PATHS = new Set(['/receiver/discover', '/receiver/saved'])
+
+function getRoleHeaderNotifications(role) {
+  if (role === 'admin') {
+    return DEMO_ADMIN_NOTIFICATIONS.slice(0, 4).map((item) => ({
+      id: item.id,
+      title: item.title,
+      message: item.description,
+      time: item.dateTime,
+      read: item.read,
+      targetPath: item.targetPath || '/admin/notifications',
+    }))
+  }
+
+  if (role === 'receiver') {
+    return DEMO_RECEIVER_NOTIFICATIONS.slice(0, 4).map((item) => ({
+      id: item.id,
+      title: item.title,
+      message: item.description,
+      time: item.timestamp,
+      read: item.isRead,
+      targetPath: item.targetPath || '/receiver/notifications',
+    }))
+  }
+
+  return DEMO_DONOR_NOTIFICATIONS.slice(0, 4).map((item) => ({
+    id: item.id,
+    title: item.title,
+    message: item.description,
+    time: item.timestamp,
+    read: item.isRead,
+    targetPath: item.targetPath || '/donor/notifications',
+  }))
+}
 
 /**
  * Reusable role-aware dashboard shell combining DashboardSidebar, DashboardHeader, and <Outlet />.
@@ -56,27 +77,40 @@ export default function DashboardLayout({
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
-  const [notifications, setNotifications] = useState(DEFAULT_NOTIFICATIONS)
+  const [readIds, setReadIds] = useState(() => new Set())
 
   const activeUser = user || DEFAULT_USERS[role] || DEFAULT_USERS.donor
+  const showHeaderSearch = !SEARCH_HIDDEN_PATHS.has(location.pathname)
+
+  const notifications = useMemo(() => {
+    return getRoleHeaderNotifications(role).map((item) => ({
+      ...item,
+      read: item.read || readIds.has(item.id),
+    }))
+  }, [role, readIds])
 
   const handleNavigate = (path) => {
+    setSearchValue('')
     navigate(path)
     setMobileOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   const handleMarkAllRead = () => {
-    setNotifications((prev) => prev.map((item) => ({ ...item, read: true })))
+    setReadIds((prev) => {
+      const next = new Set(prev)
+      notifications.forEach((item) => next.add(item.id))
+      return next
+    })
   }
 
   const handleNotificationClick = (clicked) => {
-    setNotifications((prev) =>
-      prev.map((item) =>
-        item.id === clicked.id ? { ...item, read: true } : item,
-      ),
-    )
-    handleNavigate(`/${role}/notifications`)
+    setReadIds((prev) => {
+      const next = new Set(prev)
+      next.add(clicked.id)
+      return next
+    })
+    handleNavigate(clicked.targetPath || `/${role}/notifications`)
   }
 
   return (
@@ -97,7 +131,7 @@ export default function DashboardLayout({
         <DashboardHeader
           title={headerTitle}
           subtitle={headerSubtitle}
-          showSearch
+          showSearch={showHeaderSearch}
           searchPlaceholder={searchPlaceholder}
           searchValue={searchValue}
           onSearchChange={setSearchValue}
@@ -113,7 +147,12 @@ export default function DashboardLayout({
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto max-w-6xl">
-            <Outlet />
+            <Outlet
+              context={{
+                headerSearch: showHeaderSearch ? searchValue : '',
+                setHeaderSearch: setSearchValue,
+              }}
+            />
           </div>
         </main>
       </div>

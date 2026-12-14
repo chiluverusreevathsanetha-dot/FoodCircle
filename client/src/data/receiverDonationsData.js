@@ -4,33 +4,6 @@ import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
 import heroFoodImg from '../assets/hero-food-rescue.jpg'
 
-export const RECEIVER_DISTANCE_OPTIONS = [
-  { value: 'all', label: 'Any Distance (Demo)' },
-  { value: '2', label: 'Within 2 km (Demo)' },
-  { value: '5', label: 'Within 5 km (Demo)' },
-  { value: '10', label: 'Within 10 km (Demo)' },
-]
-
-export const RECEIVER_QUANTITY_OPTIONS = [
-  { value: '0', label: 'Any Quantity' },
-  { value: '5', label: '5+ units available' },
-  { value: '15', label: '15+ units available' },
-  { value: '25', label: '25+ units available' },
-]
-
-export const RECEIVER_PICKUP_WINDOW_OPTIONS = [
-  { value: 'all', label: 'Any Pickup Window' },
-  { value: 'Today', label: 'Pickup Today' },
-  { value: 'Evening', label: 'Evening Pickup' },
-  { value: 'Morning', label: 'Morning / Afternoon' },
-]
-
-export const RECEIVER_SORT_OPTIONS = [
-  { value: 'nearest', label: 'Sort: Nearest (Demo)' },
-  { value: 'newest', label: 'Sort: Newest' },
-  { value: 'pickup', label: 'Sort: Pickup Time' },
-]
-
 /**
  * Clearly labelled demo food donations for Receiver Discovery.
  * Only safe, active, non-expired donations appear; no exact addresses or phone numbers are included.
@@ -53,8 +26,9 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 6:30 PM – 8:30 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 18 * 60 + 30,
-    preparationDate: 'Dec 13, 2026 · 2:30 PM',
-    safetyDeadline: 'Dec 13, 2026 · 9:30 PM',
+    preparationDate: 'Dec 14, 2026 · 2:30 PM',
+    safetyDeadline: 'Dec 14, 2026 · 10:30 PM',
+    safetyDeadlineIso: '2026-12-14T22:30:00',
     createdAt: '2026-12-13T15:30:00',
     donorName: 'GreenLeaf Kitchen (Demo)',
     donorType: 'Restaurant',
@@ -81,8 +55,9 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 7:00 PM – 9:00 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 19 * 60,
-    preparationDate: 'Dec 13, 2026 · 8:00 AM',
-    safetyDeadline: 'Dec 14, 2026 · 10:00 AM',
+    preparationDate: 'Dec 14, 2026 · 8:00 AM',
+    safetyDeadline: 'Dec 15, 2026 · 10:00 AM',
+    safetyDeadlineIso: '2026-12-15T10:00:00',
     createdAt: '2026-12-13T14:50:00',
     donorName: 'Morning Hearth Bakery (Demo)',
     donorType: 'Bakery',
@@ -109,8 +84,9 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 5:30 PM – 7:30 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 17 * 60 + 30,
-    preparationDate: 'Dec 13, 2026 · 11:00 AM',
-    safetyDeadline: 'Dec 14, 2026 · 6:00 PM',
+    preparationDate: 'Dec 14, 2026 · 11:00 AM',
+    safetyDeadline: 'Dec 15, 2026 · 6:00 PM',
+    safetyDeadlineIso: '2026-12-15T18:00:00',
     createdAt: '2026-12-13T13:20:00',
     donorName: 'Harvest Corner Market (Demo)',
     donorType: 'Other',
@@ -137,8 +113,9 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 8:00 PM – 9:15 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 20 * 60,
-    preparationDate: 'Dec 13, 2026 · 5:30 PM',
-    safetyDeadline: 'Dec 13, 2026 · 10:30 PM',
+    preparationDate: 'Dec 14, 2026 · 4:30 PM',
+    safetyDeadline: 'Dec 14, 2026 · 11:30 PM',
+    safetyDeadlineIso: '2026-12-14T23:30:00',
     createdAt: '2026-12-13T16:15:00',
     donorName: 'Oakridge Student Hostel (Demo)',
     donorType: 'Hostel',
@@ -165,8 +142,9 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Tomorrow, 9:00 AM – 11:30 AM',
     pickupWindowTag: 'Morning',
     pickupSortMinutes: 9 * 60,
-    preparationDate: 'Dec 13, 2026 · 1:00 PM',
-    safetyDeadline: 'Dec 14, 2026 · 3:00 PM',
+    preparationDate: 'Dec 14, 2026 · 1:00 PM',
+    safetyDeadline: 'Dec 15, 2026 · 3:00 PM',
+    safetyDeadlineIso: '2026-12-15T15:00:00',
     createdAt: '2026-12-13T11:45:00',
     donorName: 'Courtyard Events Catering (Demo)',
     donorType: 'Event Organizer',
@@ -195,6 +173,7 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupSortMinutes: 10 * 60,
     preparationDate: 'Dec 12, 2026 · 4:00 PM',
     safetyDeadline: 'Dec 20, 2026 · 6:00 PM',
+    safetyDeadlineIso: '2026-12-20T18:00:00',
     createdAt: '2026-12-12T18:00:00',
     donorName: 'Garden City Hotel (Demo)',
     donorType: 'Hotel',
@@ -204,4 +183,42 @@ export const DEMO_AVAILABLE_DONATIONS = [
     image: donorFoodImg,
     alt: 'Packaged surplus food items ready for community sharing',
   },
+]
+
+/**
+ * Sample saved donation that has expired/become unavailable so Saved Donations can demonstrate status updates and safety guards.
+ */
+export const DEMO_UNAVAILABLE_SAVED_DONATIONS = [
+  {
+    id: 'find-507',
+    foodName: 'Morning Vegetable Pulao Batch',
+    category: 'Cooked Meals',
+    description:
+      'Surplus lunch pulao batch whose food safety deadline has passed. Kept here to demonstrate unavailable status handling in Saved Donations.',
+    ingredients: 'Rice, mixed vegetables, mild spices.',
+    allergens: 'None known.',
+    storageConditions: 'Hot / Insulated Container',
+    dietaryType: 'Vegetarian',
+    availableQuantity: 0,
+    quantityUnit: 'Meals',
+    approximateLocation: 'Domlur · Approx. area (Demo)',
+    distanceKm: 2.6,
+    pickupAvailability: 'Yesterday, 1:00 PM – 3:00 PM',
+    preparationDate: 'Dec 13, 2026 · 10:30 AM',
+    safetyDeadline: 'Dec 13, 2026 · 4:00 PM',
+    createdAt: '2026-12-13T11:00:00',
+    donorName: 'Lotus Community Cafe (Demo)',
+    donorType: 'Restaurant',
+    transportationPreference: 'Receiver will collect',
+    availabilityStatus: 'Expired',
+    unavailableReason: 'Food safety deadline has passed.',
+    isSafeAndActive: false,
+    image: foodMealsImg,
+    alt: 'Prepared vegetable rice meal container',
+  },
+]
+
+export const ALL_DEMO_DONATION_RECORDS = [
+  ...DEMO_AVAILABLE_DONATIONS,
+  ...DEMO_UNAVAILABLE_SAVED_DONATIONS,
 ]
