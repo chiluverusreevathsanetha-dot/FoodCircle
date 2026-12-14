@@ -43,7 +43,7 @@ export default function Button({
     <button
       type={type}
       disabled={isDisabled}
-      className={`inline-flex items-center justify-center font-semibold transition-all duration-200 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
+      className={`inline-flex items-center justify-center font-semibold transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 ${
         VARIANT_CLASSES[variant] || VARIANT_CLASSES.primary
       } ${SIZE_CLASSES[size] || SIZE_CLASSES.md} ${
         fullWidth ? 'w-full' : ''

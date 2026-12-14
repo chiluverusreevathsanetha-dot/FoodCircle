@@ -24,11 +24,11 @@ export default function Card({
 
   return (
     <div
-      className={`rounded-3xl border border-brand-border ${
+      className={`rounded-2xl border border-brand-border ${
         subtle ? 'bg-brand-cream' : 'bg-white'
       } shadow-xs ${
         hoverable
-          ? 'transition-all duration-300 hover:border-brand-primary/35 hover:shadow-lg'
+          ? 'transition-[border-color,box-shadow] duration-200 hover:border-brand-primary/35 hover:shadow-md'
           : ''
       } ${className}`.trim()}
       {...props}

@@ -294,7 +294,7 @@ export default function UserManagementPage() {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[960px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-brand-border bg-brand-cream/75 text-xs font-bold uppercase tracking-wider text-brand-muted">
+                  <tr className="border-b border-brand-border bg-brand-cream/75 text-xs font-semibold text-brand-muted">
                     <th className="px-4 py-3.5">Profile</th>
                     <th className="px-4 py-3.5">Full Name</th>
                     <th className="px-4 py-3.5">Email Address</th>

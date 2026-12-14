@@ -249,25 +249,12 @@ export default function VerifyEmailPage() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-cream via-white to-brand-sage/50 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <section className="relative overflow-hidden bg-brand-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="mx-auto max-w-lg">
         <Card
           padding="lg"
-          className="relative overflow-hidden border-brand-border bg-white shadow-xl"
+          className="relative overflow-hidden border-brand-border bg-white shadow-md"
         >
-          {/* Subtle leaf accent */}
-          <svg
-            viewBox="0 0 90 90"
-            className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 text-brand-sage"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M16 74C20 40 42 18 76 14C72 48 50 70 16 74Z"
-              fill="currentColor"
-            />
-          </svg>
-
           {/* Email / envelope + community leaf illustration */}
           <div className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center">
             <svg
@@ -339,10 +326,12 @@ export default function VerifyEmailPage() {
                 <Button
                   variant="outline"
                   onClick={() => {
+                    const now = Date.now()
                     setIsDemoVerified(false)
                     setDigits(Array(OTP_LENGTH).fill(''))
-                    setResendSeconds(RESEND_COOLDOWN_SECONDS)
-                    setExpirySeconds(OTP_EXPIRY_SECONDS)
+                    setNowMs(now)
+                    setResendDeadline(now + RESEND_COOLDOWN_SECONDS * 1000)
+                    setExpiryDeadline(now + OTP_EXPIRY_SECONDS * 1000)
                     setError('')
                     setStatusNote('')
                   }}
@@ -390,7 +379,7 @@ export default function VerifyEmailPage() {
                 <div className="space-y-2">
                   <label
                     htmlFor="otp-digit-0"
-                    className="block text-center text-xs font-semibold uppercase tracking-wider text-brand-muted"
+                    className="block text-center text-xs font-semibold text-brand-muted"
                   >
                     Enter 6-Digit Verification Code
                   </label>
@@ -418,7 +407,7 @@ export default function VerifyEmailPage() {
                           handleDigitChange(index, event.target.value)
                         }
                         onKeyDown={(event) => handleKeyDown(index, event)}
-                        className={`h-12 w-10 rounded-xl border bg-brand-cream/40 text-center text-lg font-extrabold text-brand-forest transition-all focus:bg-white focus:outline-none focus:ring-2 sm:h-14 sm:w-12 sm:text-xl ${
+                        className={`h-12 w-10 rounded-xl border bg-brand-cream/40 text-center text-lg font-bold tabular-nums text-brand-forest transition-colors focus:bg-white focus:outline-none focus:ring-2 sm:h-14 sm:w-12 sm:text-xl ${
                           error || isExpired
                             ? 'border-red-500 focus:border-red-500 focus:ring-red-200'
                             : 'border-brand-border hover:border-brand-primary/50 focus:border-brand-primary focus:ring-brand-secondary/30'

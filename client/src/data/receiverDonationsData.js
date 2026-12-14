@@ -1,8 +1,8 @@
 import donorFoodImg from '../assets/donor-surplus-food.jpg'
 import foodBakeryImg from '../assets/food-bakery.jpg'
+import foodDairyImg from '../assets/food-dairy.jpg'
 import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
-import heroFoodImg from '../assets/hero-food-rescue.jpg'
 
 /**
  * Clearly labelled demo food donations for Receiver Discovery.
@@ -151,8 +151,8 @@ export const DEMO_AVAILABLE_DONATIONS = [
     transportationPreference: 'Receiver will collect',
     availabilityStatus: 'Limited Portions',
     isSafeAndActive: true,
-    image: heroFoodImg,
-    alt: 'Clean reusable crates with fresh surplus food items',
+    image: foodDairyImg,
+    alt: 'Sealed glass milk bottles and chilled yogurt tubs neatly arranged in a wooden crate',
   },
   {
     id: 'find-506',

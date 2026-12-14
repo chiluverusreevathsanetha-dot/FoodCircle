@@ -9,6 +9,7 @@ import {
   Search,
   Store,
 } from 'lucide-react'
+import ctaCommunityImg from '../../assets/cta-community-table.jpg'
 import heroCommunityImg from '../../assets/hero-community-sharing.jpg'
 import heroVolunteersImg from '../../assets/hero-volunteers-kitchen.jpg'
 import receiverMealsImg from '../../assets/receiver-community-meals.jpg'
@@ -33,7 +34,7 @@ export default function HomePage() {
   return (
     <div className="bg-white text-brand-text overflow-x-clip">
       {/* 1. Community-Focused Hero + Soft Sage Impact Wave */}
-      <section className="relative overflow-x-clip bg-gradient-to-br from-brand-cream via-brand-yellow/45 to-brand-sage/60">
+      <section className="relative overflow-x-clip bg-brand-cream">
         <div className="mx-auto max-w-7xl px-4 pt-10 pb-20 sm:px-6 sm:pt-14 sm:pb-24 lg:px-8 lg:pt-20 lg:pb-28">
           <div className="grid items-center gap-10 md:gap-12 lg:grid-cols-12 lg:gap-14">
             {/* Left Copy & CTAs */}
@@ -66,7 +67,6 @@ export default function HomePage() {
                   size="lg"
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                   onClick={() => navigate('/donor/donate')}
-                  className="hover:-translate-y-0.5"
                 >
                   Donate Food
                 </Button>
@@ -75,7 +75,6 @@ export default function HomePage() {
                   size="lg"
                   leftIcon={<Search className="h-4 w-4 text-brand-primary" />}
                   onClick={() => navigate('/browse')}
-                  className="hover:-translate-y-0.5"
                 >
                   Find Food
                 </Button>
@@ -186,13 +185,13 @@ export default function HomePage() {
                   return (
                     <div
                       key={stat.id}
-                      className="flex items-center gap-4 rounded-2xl bg-white/75 px-5 py-4 shadow-xs ring-1 ring-brand-forest/10 transition-transform duration-200 hover:-translate-y-0.5"
+                      className="flex items-center gap-4 rounded-2xl bg-white/85 px-5 py-4 shadow-xs ring-1 ring-brand-forest/10 transition-colors duration-200 hover:bg-white"
                     >
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-sage text-brand-forest">
                         <Icon className="h-6 w-6" aria-hidden="true" />
                       </span>
                       <div>
-                        <p className="text-2xl font-extrabold tracking-tight text-brand-forest sm:text-3xl">
+                        <p className="text-2xl font-bold tracking-tight text-brand-forest tabular-nums sm:text-3xl">
                           {stat.value}
                         </p>
                         <p className="text-sm font-semibold text-brand-text">
@@ -229,7 +228,7 @@ export default function HomePage() {
                 Demo Listings
               </Badge>
             </div>
-            <h2 className="text-3xl font-extrabold tracking-tight text-brand-forest sm:text-4xl">
+            <h2 className="text-3xl font-bold tracking-tight text-brand-forest sm:text-4xl">
               Available Food Donations
             </h2>
             <p className="max-w-2xl text-sm text-brand-muted sm:text-base">
@@ -252,13 +251,13 @@ export default function HomePage() {
               key={item.id}
               padding="none"
               hoverable
-              className="group flex flex-col overflow-hidden bg-brand-cream/40 transition-all duration-300 hover:-translate-y-1.5"
+              className="group flex flex-col overflow-hidden bg-brand-cream/40"
             >
               <div className="relative overflow-hidden">
                 <img
                   src={item.image}
                   alt={item.alt}
-                  className="aspect-4/3 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="aspect-4/3 w-full object-cover"
                 />
                 <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
                   {item.label}
@@ -281,19 +280,19 @@ export default function HomePage() {
 
                   <ul className="space-y-2 text-xs text-brand-muted sm:text-sm">
                     <li className="flex items-center gap-2">
-                      <Package className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+                      <Package className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                       <span className="font-medium text-brand-text">{item.quantity}</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <MapPin className="h-4 w-4 shrink-0 text-brand-secondary" aria-hidden="true" />
+                      <MapPin className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                       <span>{item.location}</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Clock className="h-4 w-4 shrink-0 text-brand-forest" aria-hidden="true" />
+                      <Clock className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                       <span>{item.pickupTime}</span>
                     </li>
                     <li className="flex items-center gap-2">
-                      <Store className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+                      <Store className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                       <span className="truncate">{item.donor}</span>
                     </li>
                   </ul>
@@ -368,29 +367,29 @@ export default function HomePage() {
                     <Card
                       hoverable
                       padding="none"
-                      className={`group flex h-full flex-col overflow-hidden p-5 sm:p-6 ${cardTint} transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg`}
+                      className={`group flex h-full flex-col overflow-hidden p-5 sm:p-6 ${cardTint}`}
                     >
                       {/* Step header badge + number */}
                       <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold uppercase tracking-wider text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
+                        <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
                           <span className="h-1.5 w-1.5 rounded-full bg-brand-secondary" aria-hidden="true" />
                           {item.label}
                         </span>
-                        <span className="font-display-hand text-3xl font-bold text-brand-primary/60 transition-colors duration-300 group-hover:text-brand-primary">
+                        <span className="font-display-hand text-3xl font-bold text-brand-primary/65">
                           {item.step}
                         </span>
                       </div>
 
                       {/* Authentic photograph + tucked icon */}
                       <div className="relative mt-4">
-                        <div className="overflow-hidden rounded-2xl bg-white p-1.5 shadow-xs ring-1 ring-brand-forest/10">
+                        <div className="overflow-hidden rounded-xl bg-white p-1.5 shadow-xs ring-1 ring-brand-forest/10">
                           <img
                             src={item.image}
                             alt={item.alt}
-                            className="aspect-16/10 w-full rounded-xl object-cover transition-transform duration-500 group-hover:scale-105"
+                            className="aspect-16/10 w-full rounded-lg object-cover"
                           />
                         </div>
-                        <span className="absolute -bottom-3 left-3 flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-brand-forest shadow-md ring-1 ring-brand-forest/15 transition-colors duration-300 group-hover:bg-brand-primary group-hover:text-white">
+                        <span className="absolute -bottom-3 left-3 flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand-forest shadow-sm ring-1 ring-brand-forest/15 transition-colors duration-200 group-hover:bg-brand-primary group-hover:text-white">
                           <Icon className="h-5 w-5" aria-hidden="true" />
                         </span>
                       </div>
@@ -415,60 +414,30 @@ export default function HomePage() {
 
       {/* 4. Community Impact: Small Acts. Big Impact. */}
       <section ref={impactRef} className="relative overflow-hidden bg-white">
-        {/* Subtle organic background accents */}
-        <div
-          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-brand-sage/45 blur-3xl"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-brand-yellow/40 blur-3xl"
-          aria-hidden="true"
-        />
-
         <div className="relative mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-22">
           <div className="grid items-center gap-12 lg:grid-cols-12">
             {/* Overlapping Community Story Photographs + Subtle Leaf Illustration */}
             <div
-              className={`relative lg:col-span-6 transition-all duration-700 ease-out ${
+              className={`relative lg:col-span-6 transition-[opacity,transform] duration-500 ease-out ${
                 impactVisible
                   ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-6'
+                  : 'opacity-0 translate-y-3'
               }`}
             >
               <div className="relative mx-auto max-w-lg pb-10 pr-4 sm:pr-6">
-                {/* Subtle hand-drawn leaf illustration */}
-                <svg
-                  viewBox="0 0 80 80"
-                  className="pointer-events-none absolute -top-4 -left-3 z-20 h-14 w-14 text-brand-primary"
-                  fill="none"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M18 62C20 34 38 16 64 14C62 40 44 58 18 62Z"
-                    fill="#22C55E"
-                    fillOpacity="0.82"
-                  />
-                  <path
-                    d="M18 62C34 46 48 32 64 14"
-                    stroke="#14532D"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                  />
-                </svg>
-
-                <div className="overflow-hidden rounded-[28px] bg-white p-2.5 shadow-lg ring-1 ring-brand-border transition-transform duration-500 hover:-translate-y-1">
+                <div className="overflow-hidden rounded-2xl bg-white p-2 shadow-md ring-1 ring-brand-border">
                   <img
                     src={storyBridgeImg}
                     alt="Local cafe donor handing fresh surplus food crates to smiling community volunteers"
-                    className="aspect-4/3 w-full rounded-[20px] object-cover"
+                    className="aspect-4/3 w-full rounded-xl object-cover"
                   />
                 </div>
 
-                <div className="absolute -bottom-2 right-0 w-[52%] rotate-3 overflow-hidden rounded-[22px] bg-white p-2 shadow-xl ring-1 ring-brand-border transition-transform duration-500 hover:rotate-0">
+                <div className="absolute -bottom-2 right-0 w-[52%] rotate-2 overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg ring-1 ring-brand-border">
                   <img
                     src={receiverMealsImg}
                     alt="Volunteers at a community kitchen unpacking rescued meals and produce"
-                    className="aspect-4/3 w-full rounded-[16px] object-cover"
+                    className="aspect-4/3 w-full rounded-xl object-cover"
                   />
                 </div>
 
@@ -482,10 +451,10 @@ export default function HomePage() {
 
             {/* Heading, Subheading & Community Connection Pillars */}
             <div
-              className={`lg:col-span-6 space-y-6 transition-all duration-700 delay-100 ease-out ${
+              className={`lg:col-span-6 space-y-6 transition-[opacity,transform] duration-500 delay-75 ease-out ${
                 impactVisible
                   ? 'opacity-100 translate-y-0'
-                  : 'opacity-0 translate-y-6'
+                  : 'opacity-0 translate-y-3'
               }`}
             >
               <div className="flex flex-wrap items-center gap-2">
@@ -511,7 +480,7 @@ export default function HomePage() {
                   return (
                     <div
                       key={role.title}
-                      className="flex items-start gap-4 rounded-2xl border border-brand-border bg-brand-cream/70 p-4 shadow-xs transition-all duration-200 hover:border-brand-primary/35 hover:shadow-sm"
+                      className="flex items-start gap-4 rounded-2xl border border-brand-border bg-brand-cream/70 p-4 shadow-xs transition-[border-color,box-shadow] duration-200 hover:border-brand-primary/35 hover:shadow-sm"
                     >
                       <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-sage text-brand-forest">
                         <Icon className="h-5 w-5" aria-hidden="true" />
@@ -534,7 +503,7 @@ export default function HomePage() {
           {/* 4 Impact Metric Cards (Clearly Marked Demo Numbers) */}
           <div className="mt-14 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+              <p className="text-sm font-semibold text-brand-muted">
                 Community Reach Snapshot
               </p>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-yellow/70 px-3 py-1 text-xs font-semibold text-brand-forest ring-1 ring-brand-forest/15">
@@ -559,31 +528,26 @@ export default function HomePage() {
                     key={metric.id}
                     hoverable
                     padding="none"
-                    style={{ transitionDelay: `${idx * 90}ms` }}
-                    className={`group relative overflow-hidden p-6 ${cardStyle} transition-all duration-700 ease-out hover:-translate-y-1.5 hover:shadow-lg ${
+                    style={{ transitionDelay: `${idx * 60}ms` }}
+                    className={`group relative overflow-hidden p-6 ${cardStyle} transition-[opacity,transform,border-color,box-shadow] duration-500 ease-out ${
                       impactVisible
                         ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-6'
+                        : 'opacity-0 translate-y-3'
                     }`}
                   >
-                    <div
-                      className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-white/55 transition-transform duration-500 group-hover:scale-125"
-                      aria-hidden="true"
-                    />
-
-                    <div className="relative flex items-center justify-between">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-brand-forest shadow-xs ring-1 ring-brand-forest/10 transition-colors duration-300 group-hover:bg-brand-primary group-hover:text-white">
-                        <Icon className="h-6 w-6" aria-hidden="true" />
+                    <div className="flex items-center justify-between">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white text-brand-forest shadow-xs ring-1 ring-brand-forest/10 transition-colors duration-200 group-hover:bg-brand-primary group-hover:text-white">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
                       </span>
                       <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-muted ring-1 ring-brand-border">
                         {metric.note}
                       </span>
                     </div>
 
-                    <p className="relative mt-5 text-3xl font-extrabold tracking-tight text-brand-forest sm:text-4xl">
+                    <p className="mt-5 text-3xl font-bold tracking-tight text-brand-forest tabular-nums sm:text-4xl">
                       {metric.value}
                     </p>
-                    <p className="relative mt-1.5 text-sm font-bold text-brand-text sm:text-base">
+                    <p className="mt-1.5 text-sm font-semibold text-brand-text sm:text-base">
                       {metric.label}
                     </p>
                   </Card>
@@ -596,16 +560,7 @@ export default function HomePage() {
 
       {/* 5. Donate Food CTA */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
-        <div className="group relative overflow-hidden rounded-[32px] bg-brand-forest text-white shadow-xl">
-          {/* Organic decorative background shapes & leaf accents */}
-          <div
-            className="pointer-events-none absolute -left-20 -top-20 h-72 w-72 rounded-full bg-brand-primary/50 blur-3xl"
-            aria-hidden="true"
-          />
-          <div
-            className="pointer-events-none absolute -bottom-24 right-1/4 h-64 w-64 rounded-full bg-brand-secondary/20 blur-3xl"
-            aria-hidden="true"
-          />
+        <div className="relative overflow-hidden rounded-3xl bg-brand-forest text-white shadow-lg">
           <svg
             viewBox="0 0 90 90"
             className="pointer-events-none absolute bottom-3 left-6 z-0 h-16 w-16 text-brand-secondary/35 sm:h-20 sm:w-20"
@@ -643,7 +598,6 @@ export default function HomePage() {
                   size="lg"
                   rightIcon={<ArrowRight className="h-4 w-4" />}
                   onClick={() => navigate('/donor/donate')}
-                  className="hover:-translate-y-0.5"
                 >
                   Donate Food
                 </Button>
@@ -655,7 +609,7 @@ export default function HomePage() {
                       .getElementById('how-it-works')
                       ?.scrollIntoView({ behavior: 'smooth' })
                   }
-                  className="border-white/35 bg-white/10 text-white hover:-translate-y-0.5 hover:bg-white/20 hover:border-white"
+                  className="border-white/35 bg-white/10 text-white hover:bg-white/20 hover:border-white"
                 >
                   Learn How It Works
                 </Button>
@@ -665,11 +619,11 @@ export default function HomePage() {
             {/* Right Framed Community Food-Sharing Photograph */}
             <div className="lg:col-span-5">
               <div className="relative mx-auto max-w-md">
-                <div className="rotate-1 overflow-hidden rounded-[26px] bg-brand-cream p-2 shadow-2xl ring-1 ring-white/25 transition-transform duration-500 group-hover:rotate-0">
+                <div className="overflow-hidden rounded-2xl bg-brand-cream p-2 shadow-lg ring-1 ring-white/25">
                   <img
-                    src={heroVolunteersImg}
-                    alt="Volunteers sharing freshly prepared surplus meals in a welcoming community kitchen"
-                    className="aspect-4/3 w-full rounded-[18px] object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                    src={ctaCommunityImg}
+                    alt="Volunteers in olive and forest-green aprons packing kraft meal boxes and apples into an insulated community rescue crate"
+                    className="aspect-4/3 w-full rounded-xl object-cover"
                   />
                 </div>
                 <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/12 px-3.5 py-1.5 text-xs font-medium text-brand-sage backdrop-blur-xs ring-1 ring-white/20">

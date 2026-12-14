@@ -4,7 +4,6 @@ import {
   CalendarClock,
   ClipboardList,
   Heart,
-  Leaf,
   MapPin,
   Search,
   Truck,
@@ -21,23 +20,11 @@ export default function ReceiverDashboardPage() {
   return (
     <div className="space-y-8">
       {/* Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-brand-border bg-gradient-to-br from-brand-cream via-white to-brand-sage/60 p-6 shadow-xs sm:p-8">
-        <svg
-          viewBox="0 0 110 110"
-          className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 text-brand-sage"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M18 92C22 52 50 22 92 18C88 60 58 88 18 92Z"
-            fill="currentColor"
-          />
-        </svg>
-
+      <section className="relative overflow-hidden rounded-2xl border border-brand-border bg-brand-cream p-6 shadow-xs sm:p-8">
         <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary" dot icon={<Leaf className="h-3.5 w-3.5" />}>
+              <Badge variant="primary" dot>
                 Receiver Overview
               </Badge>
               <Badge variant="warning" size="sm">
@@ -70,7 +57,7 @@ export default function ReceiverDashboardPage() {
       {/* Four Sample Summary Cards */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-brand-muted">
+          <h3 className="text-sm font-semibold text-brand-muted">
             Food Discovery Summary
           </h3>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-yellow/75 px-3 py-1 text-xs font-semibold text-brand-forest ring-1 ring-brand-forest/15">
@@ -86,22 +73,20 @@ export default function ReceiverDashboardPage() {
                 key={card.id}
                 hoverable
                 padding="none"
-                className={`p-5 sm:p-6 ${card.tint} transition-transform duration-200 hover:-translate-y-0.5`}
+                className={`p-5 sm:p-6 ${card.tint}`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-brand-forest shadow-xs ring-1 ring-brand-forest/10">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-text">
+                    <Icon className="h-4 w-4 text-brand-muted shrink-0" aria-hidden="true" />
+                    <span>{card.label}</span>
                   </span>
-                  <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-muted ring-1 ring-brand-border">
+                  <span className="text-[11px] font-medium text-brand-muted">
                     {card.note}
                   </span>
                 </div>
 
-                <p className="mt-4 text-3xl font-extrabold tracking-tight text-brand-forest">
+                <p className="mt-3 text-3xl font-bold tracking-tight text-brand-forest tabular-nums">
                   {card.value}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-brand-text">
-                  {card.label}
                 </p>
               </Card>
             )

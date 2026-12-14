@@ -33,7 +33,7 @@ export default function DashboardSidebar({
     <>
       <aside
         aria-label="Dashboard sidebar"
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r border-brand-border bg-white transition-all duration-200 ${
+        className={`hidden lg:flex lg:flex-col lg:shrink-0 border-r border-brand-border bg-white transition-[width] duration-200 ${
           collapsed ? 'lg:w-20' : 'lg:w-64'
         }`}
       >

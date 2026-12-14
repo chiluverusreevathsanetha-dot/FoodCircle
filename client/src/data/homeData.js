@@ -13,6 +13,7 @@ import foodBakeryImg from '../assets/food-bakery.jpg'
 import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
 import heroFoodImg from '../assets/hero-food-rescue.jpg'
+import howStepDonateImg from '../assets/how-step-donate.jpg'
 import storyBridgeImg from '../assets/story-community-bridge.jpg'
 
 /**
@@ -159,8 +160,8 @@ export const HOW_IT_WORKS_STEPS = [
     title: 'Donate Food',
     description:
       'Donors share details of their surplus food and available pickup times.',
-    image: donorFoodImg,
-    alt: 'Freshly packed surplus meals and baked goods ready to be listed for donation',
+    image: howStepDonateImg,
+    alt: 'Portioned vegetarian grain bowls and fresh seasonal fruit arranged beside kraft containers for listing',
     icon: PackagePlus,
   },
   {

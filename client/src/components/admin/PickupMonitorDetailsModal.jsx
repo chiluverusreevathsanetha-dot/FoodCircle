@@ -63,10 +63,10 @@ export default function PickupMonitorDetailsModal({
         {/* Top Status Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-border bg-brand-cream/65 p-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+            <p className="text-xs font-semibold text-brand-muted">
               Pickup ID
             </p>
-            <p className="text-base font-extrabold text-brand-forest">{pickup.id}</p>
+            <p className="text-base font-bold text-brand-forest tabular-nums">{pickup.id}</p>
           </div>
           <Badge
             variant={PICKUP_STATUS_BADGE[pickup.pickupStatus] || 'neutral'}

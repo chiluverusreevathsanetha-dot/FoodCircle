@@ -142,7 +142,7 @@ export default function FindFoodPage() {
                   <img
                     src={item.image}
                     alt={item.alt || item.foodName}
-                    className="aspect-4/3 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="aspect-4/3 w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
                     FREE FOOD DONATION
@@ -179,7 +179,7 @@ export default function FindFoodPage() {
 
                     <ul className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/70 p-3.5 text-xs text-brand-muted">
                       <li className="flex items-center gap-2">
-                        <Package className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                        <Package className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                         <span>
                           Available:{' '}
                           <strong className="text-brand-forest">
@@ -188,7 +188,7 @@ export default function FindFoodPage() {
                         </span>
                       </li>
                       <li className="flex items-center gap-2">
-                        <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                        <MapPin className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                         <span>
                           {item.approximateLocation} ·{' '}
                           <strong className="text-brand-text">
@@ -197,11 +197,11 @@ export default function FindFoodPage() {
                         </span>
                       </li>
                       <li className="flex items-center gap-2">
-                        <Clock className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                        <Clock className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                         <span>Pickup: {item.pickupAvailability}</span>
                       </li>
                       <li className="flex items-center gap-2">
-                        <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                        <ShieldCheck className="h-4 w-4 shrink-0 text-brand-muted" aria-hidden="true" />
                         <span>
                           Safety Deadline:{' '}
                           <strong className="text-brand-text">

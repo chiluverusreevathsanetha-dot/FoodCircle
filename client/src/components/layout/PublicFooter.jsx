@@ -1,4 +1,4 @@
-import { Leaf, Mail, Sparkles } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import BrandLogo from './BrandLogo.jsx'
 
 const QUICK_LINKS = [
@@ -26,7 +26,7 @@ const SOCIAL_ITEMS = [
     label: 'Instagram',
     href: 'https://www.instagram.com',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
         <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
         <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
@@ -37,7 +37,7 @@ const SOCIAL_ITEMS = [
     label: 'LinkedIn',
     href: 'https://www.linkedin.com',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
         <rect width="4" height="12" x="2" y="9" />
         <circle cx="4" cy="4" r="2" />
@@ -48,7 +48,7 @@ const SOCIAL_ITEMS = [
     label: 'Facebook',
     href: 'https://www.facebook.com',
     icon: (
-      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
       </svg>
     ),
@@ -112,9 +112,8 @@ export default function PublicFooter({ onNavigate }) {
               onClick={onNavigate ? (path) => onNavigate(path) : undefined}
             />
 
-            <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-yellow">
-              <Leaf className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>Rescue Food. Connect Communities. Reduce Waste.</span>
+            <p className="text-sm font-semibold text-brand-yellow">
+              Rescue Food. Connect Communities. Reduce Waste.
             </p>
 
             <p className="max-w-xs text-sm leading-6 text-brand-sage/85">
@@ -124,8 +123,8 @@ export default function PublicFooter({ onNavigate }) {
 
           {/* Column 2 — Quick Links */}
           <div className="lg:col-span-2">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              Quick Links
+            <h3 className="text-sm font-semibold text-white">
+              Quick links
             </h3>
             <ul className="mt-4 space-y-2.5">
               {QUICK_LINKS.map((item) => (
@@ -144,8 +143,8 @@ export default function PublicFooter({ onNavigate }) {
 
           {/* Column 3 — For The Community */}
           <div className="lg:col-span-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
-              For The Community
+            <h3 className="text-sm font-semibold text-white">
+              For the community
             </h3>
             <ul className="mt-4 space-y-2.5">
               {COMMUNITY_LINKS.map((item) => (
@@ -164,7 +163,7 @@ export default function PublicFooter({ onNavigate }) {
 
           {/* Column 4 — Contact */}
           <div className="lg:col-span-3 space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-white">
+            <h3 className="text-sm font-semibold text-white">
               Contact
             </h3>
 
@@ -174,9 +173,8 @@ export default function PublicFooter({ onNavigate }) {
                   <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Email (Placeholder)</span>
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-white/12 px-2 py-0.5 text-[10px] font-semibold text-brand-sage">
-                  <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
-                  TBD
+                <span className="rounded-full bg-white/12 px-2 py-0.5 text-[10px] font-medium text-brand-sage">
+                  Placeholder
                 </span>
               </div>
               <p className="text-xs leading-5 text-brand-sage/90">
@@ -200,7 +198,7 @@ export default function PublicFooter({ onNavigate }) {
                     rel="noreferrer"
                     aria-label={`${item.label} (social link)`}
                     title={item.label}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-brand-cream transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-sage hover:bg-brand-sage hover:text-brand-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-brand-forest"
+                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-brand-cream transition-colors duration-200 hover:border-brand-sage hover:bg-brand-sage hover:text-brand-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-yellow focus-visible:ring-offset-2 focus-visible:ring-offset-brand-forest"
                   >
                     {item.icon}
                   </a>

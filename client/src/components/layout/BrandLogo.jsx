@@ -31,7 +31,7 @@ export default function BrandLogo({
       {!compact && (
         <span className="flex flex-col text-left leading-tight">
           <span
-            className={`text-xl font-extrabold tracking-tight ${
+            className={`text-xl font-bold tracking-tight ${
               isDark ? 'text-white' : 'text-brand-forest'
             }`}
           >
@@ -41,7 +41,7 @@ export default function BrandLogo({
             </span>
             {brandLabel && (
               <span
-                className={`ml-1.5 rounded-md px-1.5 py-0.5 align-middle text-[10px] font-bold uppercase tracking-wider ${
+                className={`ml-1.5 rounded-md px-1.5 py-0.5 align-middle text-[10px] font-semibold ${
                   isDark
                     ? 'bg-brand-sage text-brand-forest'
                     : 'bg-brand-sage text-brand-forest'

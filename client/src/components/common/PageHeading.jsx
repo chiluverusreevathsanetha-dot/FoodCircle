@@ -28,7 +28,7 @@ export default function PageHeading({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
           {eyebrow && (
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-primary">
+            <p className="text-xs font-semibold text-brand-primary">
               {eyebrow}
             </p>
           )}

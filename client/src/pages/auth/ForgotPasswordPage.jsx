@@ -65,25 +65,12 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-cream via-white to-brand-sage/50 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+    <section className="relative overflow-hidden bg-brand-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="mx-auto max-w-lg">
         <Card
           padding="lg"
-          className="relative overflow-hidden border-brand-border bg-white shadow-xl"
+          className="relative overflow-hidden border-brand-border bg-white shadow-md"
         >
-          {/* Subtle leaf accent */}
-          <svg
-            viewBox="0 0 90 90"
-            className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 text-brand-sage"
-            fill="none"
-            aria-hidden="true"
-          >
-            <path
-              d="M16 74C20 40 42 18 76 14C72 48 50 70 16 74Z"
-              fill="currentColor"
-            />
-          </svg>
-
           {/* Subtle food/community illustration */}
           <div className="relative mx-auto mb-6 flex h-24 w-24 items-center justify-center">
             <svg

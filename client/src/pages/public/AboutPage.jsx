@@ -3,19 +3,19 @@ import {
   AlertCircle,
   ArrowRight,
   CheckCircle2,
+  Compass,
   Leaf,
   Search,
-  Sparkles,
   Store,
   Users,
 } from 'lucide-react'
+import aboutRescueImg from '../../assets/about-rescue-network.jpg'
 import donorFoodImg from '../../assets/donor-surplus-food.jpg'
 import receiverMealsImg from '../../assets/receiver-community-meals.jpg'
 import {
   Badge,
   Button,
   Card,
-  RedistributionIllustration,
 } from '../../components/common'
 import {
   FOOD_WASTE_PROBLEMS,
@@ -37,7 +37,7 @@ export default function AboutPage() {
   return (
     <div className="bg-white text-brand-text">
       {/* Introduction Hero */}
-      <section className="border-b border-brand-border bg-gradient-to-b from-brand-light via-brand-light/40 to-white">
+      <section className="border-b border-brand-border bg-brand-cream">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-18 lg:px-8 lg:py-22">
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6 space-y-5 animate-fade-up">
@@ -45,7 +45,7 @@ export default function AboutPage() {
                 About ShareBite
               </Badge>
 
-              <h1 className="text-3xl font-extrabold tracking-tight text-brand-text sm:text-4xl lg:text-5xl lg:leading-[1.14]">
+              <h1 className="text-3xl font-bold tracking-tight text-brand-text sm:text-4xl lg:text-5xl lg:leading-[1.14]">
                 Connecting Surplus Food With{' '}
                 <span className="text-brand-primary">Communities in Need</span>
               </h1>
@@ -74,9 +74,13 @@ export default function AboutPage() {
             </div>
 
             <div className="lg:col-span-6">
-              <div className="rounded-3xl border border-brand-border bg-white p-3 shadow-md transition-shadow duration-300 hover:shadow-lg">
-                <RedistributionIllustration />
-                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-brand-light/70 px-4 py-2.5 text-xs font-medium text-brand-primary sm:text-sm">
+              <div className="overflow-hidden rounded-2xl border border-brand-border bg-white p-2.5 shadow-md">
+                <img
+                  src={aboutRescueImg}
+                  alt="Neighborhood baker and volunteer coordinating artisan loaves, packed meals, and fresh produce baskets for community pickup"
+                  className="aspect-16/10 w-full rounded-xl object-cover"
+                />
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-brand-sage/60 px-4 py-2.5 text-xs font-medium text-brand-forest sm:text-sm">
                   <span>Location-Aware Food Redistribution</span>
                   <span className="text-brand-muted">
                     Single &amp; Split Allocations
@@ -109,7 +113,7 @@ export default function AboutPage() {
               <Card
                 key={problem.title}
                 hoverable
-                className="border-brand-forest/15 bg-brand-yellow/35 transition-transform duration-300 hover:-translate-y-1"
+                className="border-brand-forest/15 bg-brand-yellow/35"
               >
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-yellow text-brand-forest">
                   <Icon className="h-5 w-5" aria-hidden="true" />
@@ -130,7 +134,7 @@ export default function AboutPage() {
       <section className="border-y border-brand-border bg-brand-surface">
         <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
           <div className="mx-auto max-w-2xl text-center space-y-3">
-            <Badge variant="primary" icon={<Sparkles className="h-3.5 w-3.5" />}>
+            <Badge variant="primary" icon={<Compass className="h-3.5 w-3.5" />}>
               Our Proposed Solution
             </Badge>
             <h2 className="text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
@@ -148,7 +152,6 @@ export default function AboutPage() {
                 <Card
                   key={pillar.title}
                   hoverable
-                  className="transition-transform duration-300 hover:-translate-y-1"
                 >
                   <div className="flex items-start gap-4">
                     <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-light text-brand-primary ring-1 ring-brand-secondary/30">
@@ -175,7 +178,7 @@ export default function AboutPage() {
         <div className="grid gap-8 lg:grid-cols-2">
           <Card
             hoverable
-            className="border-brand-secondary/40 bg-brand-light/40 transition-transform duration-300 hover:-translate-y-1"
+            className="border-brand-secondary/40 bg-brand-light/40"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-primary text-white">
@@ -207,7 +210,7 @@ export default function AboutPage() {
 
           <Card
             hoverable
-            className="border-brand-border bg-white transition-transform duration-300 hover:-translate-y-1"
+            className="border-brand-border bg-white"
           >
             <div className="flex items-center gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-light text-brand-primary ring-1 ring-brand-secondary/30">
@@ -259,7 +262,6 @@ export default function AboutPage() {
                 <Card
                   key={objective.title}
                   hoverable
-                  className="transition-transform duration-300 hover:-translate-y-1"
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-light text-brand-primary ring-1 ring-brand-secondary/30">
                     <Icon className="h-5 w-5" aria-hidden="true" />
@@ -291,12 +293,12 @@ export default function AboutPage() {
 
         <div className="mt-12 grid gap-8 lg:grid-cols-2">
           {/* Donors */}
-          <Card padding="none" hoverable className="group overflow-hidden flex flex-col">
+          <Card padding="none" hoverable className="overflow-hidden flex flex-col">
             <div className="overflow-hidden">
               <img
                 src={donorFoodImg}
                 alt="Prepared surplus meals and bakery trays ready for donation"
-                className="aspect-4/3 max-h-56 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="aspect-4/3 max-h-56 w-full object-cover"
               />
             </div>
             <div className="flex flex-1 flex-col justify-between p-6 sm:p-8 space-y-6">
@@ -342,12 +344,12 @@ export default function AboutPage() {
           </Card>
 
           {/* Receivers */}
-          <Card padding="none" hoverable className="group overflow-hidden flex flex-col">
+          <Card padding="none" hoverable className="overflow-hidden flex flex-col">
             <div className="overflow-hidden">
               <img
                 src={receiverMealsImg}
                 alt="Community volunteers receiving and organizing rescued food"
-                className="aspect-4/3 max-h-56 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="aspect-4/3 max-h-56 w-full object-cover"
               />
             </div>
             <div className="flex flex-1 flex-col justify-between p-6 sm:p-8 space-y-6">
@@ -396,7 +398,7 @@ export default function AboutPage() {
 
       {/* Call to Action */}
       <section className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-24">
-        <div className="rounded-3xl bg-brand-forest px-6 py-12 text-white shadow-xl sm:px-12 sm:py-16">
+        <div className="rounded-2xl bg-brand-forest px-6 py-12 text-white shadow-lg sm:px-12 sm:py-16">
           <div className="mx-auto max-w-3xl text-center space-y-5">
             <Badge
               variant="warning"

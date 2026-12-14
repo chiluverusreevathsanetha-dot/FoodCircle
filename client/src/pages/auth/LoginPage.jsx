@@ -12,7 +12,7 @@ import {
   Store,
   Users,
 } from 'lucide-react'
-import storyBridgeImg from '../../assets/story-community-bridge.jpg'
+import ctaCommunityImg from '../../assets/cta-community-table.jpg'
 import { Badge, Button, Input } from '../../components/common'
 import { loginUser } from '../../services'
 
@@ -133,8 +133,8 @@ export default function LoginPage() {
   }
 
   return (
-    <section className="relative overflow-hidden bg-gradient-to-br from-brand-cream via-white to-brand-sage/45 px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-      <div className="mx-auto max-w-5xl overflow-hidden rounded-[32px] border border-brand-border bg-white shadow-xl">
+    <section className="relative overflow-hidden bg-brand-cream px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
+      <div className="mx-auto max-w-5xl overflow-hidden rounded-2xl border border-brand-border bg-white shadow-md">
         <div className="grid lg:grid-cols-12">
           {/* Left Side: Login Form */}
           <div className="p-6 sm:p-10 lg:col-span-6 lg:p-12">
@@ -177,7 +177,7 @@ export default function LoginPage() {
                           setAccountType(type.value)
                           clearFieldError('accountType')
                         }}
-                        className={`flex items-center gap-3 rounded-2xl border p-3 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
+                        className={`flex items-center gap-3 rounded-xl border p-3 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
                           selected
                             ? 'border-brand-primary bg-brand-sage/65 ring-1 ring-brand-primary/25'
                             : 'border-brand-border bg-brand-cream/40 hover:border-brand-primary/35 hover:bg-brand-cream'
@@ -319,19 +319,6 @@ export default function LoginPage() {
 
           {/* Right Side: Community Food-Sharing Image Panel */}
           <div className="relative flex flex-col justify-between bg-brand-forest p-6 text-white sm:p-10 lg:col-span-6 lg:p-12">
-            {/* Subtle decorative leaf SVG */}
-            <svg
-              viewBox="0 0 120 120"
-              className="pointer-events-none absolute -top-4 -right-4 h-32 w-32 text-brand-secondary/15"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M20 100C26 54 54 26 100 20C94 66 66 94 20 100Z"
-                fill="currentColor"
-              />
-            </svg>
-
             <div className="relative z-10 space-y-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-brand-yellow ring-1 ring-white/20">
                 <Heart className="h-3.5 w-3.5" aria-hidden="true" />
@@ -343,11 +330,11 @@ export default function LoginPage() {
             </div>
 
             <div className="relative z-10 my-6 lg:my-8">
-              <div className="overflow-hidden rounded-[26px] bg-brand-cream p-2 shadow-2xl ring-1 ring-white/20 transition-transform duration-500 hover:-translate-y-1">
+              <div className="overflow-hidden rounded-2xl bg-brand-cream p-2 shadow-lg ring-1 ring-white/20">
                 <img
-                  src={storyBridgeImg}
-                  alt="Local food donor handing fresh surplus meal crates to smiling community volunteers"
-                  className="aspect-4/3 w-full rounded-[18px] object-cover"
+                  src={ctaCommunityImg}
+                  alt="Volunteers packing kraft meal containers and fresh apples into an insulated rescue crate"
+                  className="aspect-4/3 w-full rounded-xl object-cover"
                 />
               </div>
             </div>

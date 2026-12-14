@@ -64,7 +64,7 @@ export default function AnalyticsDonutChart({ slices = [] }) {
                 strokeDasharray={seg.dashArray}
                 transform={`rotate(${seg.rotationDeg} ${center} ${center})`}
                 opacity={isHighlighted ? 1 : 0.35}
-                className="cursor-pointer transition-all duration-200"
+                className="cursor-pointer transition-[opacity,stroke-width] duration-200"
                 onMouseEnter={() => setActiveId(seg.id)}
                 onMouseLeave={() => setActiveId(null)}
                 onClick={() =>
@@ -77,7 +77,7 @@ export default function AnalyticsDonutChart({ slices = [] }) {
 
         {/* Center Label */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-2xl font-extrabold text-brand-forest">
+          <span className="text-2xl font-bold text-brand-forest tabular-nums">
             {activeSlice ? activeSlice.count : total}
           </span>
           <span className="max-w-[96px] text-[11px] font-semibold leading-tight text-brand-muted">

@@ -279,7 +279,7 @@ export default function DonorNotificationsPage() {
                 key={item.id}
                 padding="none"
                 hoverable
-                className={`transition-all ${
+                className={`transition-colors ${
                   !item.read
                     ? 'border-brand-primary/35 bg-brand-sage/25'
                     : 'bg-white'

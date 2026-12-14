@@ -269,7 +269,7 @@ export default function FoodRequirementsPage() {
                     onClick={() =>
                       toggleMultiOption('foodPreferences', category.value)
                     }
-                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary sm:text-sm ${
+                    className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary sm:text-sm ${
                       selected
                         ? 'border-brand-primary bg-brand-sage text-brand-forest ring-1 ring-brand-primary/25'
                         : 'border-brand-border bg-white text-brand-text hover:bg-brand-cream'
@@ -310,7 +310,7 @@ export default function FoodRequirementsPage() {
                       type="button"
                       aria-pressed={selected}
                       onClick={() => toggleDietaryPreference(option.value)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary sm:text-sm ${
+                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary sm:text-sm ${
                         selected
                           ? 'border-brand-primary bg-brand-sage text-brand-forest ring-1 ring-brand-primary/25'
                           : 'border-brand-border bg-white text-brand-text hover:bg-brand-cream'
@@ -474,7 +474,7 @@ export default function FoodRequirementsPage() {
                       onClick={() =>
                         updateField('transportationCapability', option.value)
                       }
-                      className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
+                      className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
                         selected
                           ? 'border-brand-primary bg-brand-sage/65 ring-1 ring-brand-primary/25'
                           : 'border-brand-border bg-brand-cream/40 hover:border-brand-primary/35 hover:bg-brand-cream'

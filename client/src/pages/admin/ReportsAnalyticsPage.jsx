@@ -63,7 +63,7 @@ export default function ReportsAnalyticsPage() {
       {/* Six Overview Metric Cards */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold uppercase tracking-wider text-brand-muted">
+          <h2 className="text-sm font-semibold text-brand-muted">
             Redistribution &amp; Community Impact Overview (Sample)
           </h2>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-yellow/75 px-3 py-1 text-xs font-semibold text-brand-forest ring-1 ring-brand-forest/15">
@@ -134,8 +134,8 @@ export default function ReportsAnalyticsPage() {
               className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/45 p-4"
             >
               <div className="flex items-center justify-between gap-2 text-xs sm:text-sm">
-                <span className="font-bold text-brand-text">{item.category}</span>
-                <span className="font-extrabold text-brand-forest">
+                <span className="font-semibold text-brand-text">{item.category}</span>
+                <span className="font-bold text-brand-forest tabular-nums">
                   {item.weightKg} kg
                 </span>
               </div>

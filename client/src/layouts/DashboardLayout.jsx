@@ -114,7 +114,7 @@ export default function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen flex bg-brand-cream/65 text-brand-text">
+    <div className="min-h-screen flex bg-brand-cream/45 text-brand-text">
       <DashboardSidebar
         role={role}
         currentPath={location.pathname}
@@ -146,7 +146,7 @@ export default function DashboardLayout({
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          <div className="mx-auto max-w-6xl">
+          <div className="mx-auto max-w-7xl">
             <Outlet
               context={{
                 headerSearch: showHeaderSearch ? searchValue : '',

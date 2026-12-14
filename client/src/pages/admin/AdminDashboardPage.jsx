@@ -3,7 +3,6 @@ import {
   BarChart3,
   Building2,
   ClipboardList,
-  Leaf,
   MapPin,
   Package,
   ShieldAlert,
@@ -32,23 +31,11 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-8 pb-8">
       {/* Welcome Banner */}
-      <section className="relative overflow-hidden rounded-3xl border border-brand-border bg-gradient-to-br from-brand-cream via-white to-brand-sage/65 p-6 shadow-xs sm:p-8">
-        <svg
-          viewBox="0 0 110 110"
-          className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 text-brand-sage"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M18 92C22 52 50 22 92 18C88 60 58 88 18 92Z"
-            fill="currentColor"
-          />
-        </svg>
-
+      <section className="relative overflow-hidden rounded-2xl border border-brand-border bg-brand-cream p-6 shadow-xs sm:p-8">
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="primary" dot icon={<Leaf className="h-3.5 w-3.5" />}>
+              <Badge variant="primary" dot>
                 Administration Console
               </Badge>
               <Badge variant="warning" size="sm">
@@ -99,7 +86,7 @@ export default function AdminDashboardPage() {
       {/* Six Summary Cards */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-bold uppercase tracking-wider text-brand-muted">
+          <h3 className="text-sm font-semibold text-brand-muted">
             Platform Summary (Sample Values)
           </h3>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-yellow/75 px-3 py-1 text-xs font-semibold text-brand-forest ring-1 ring-brand-forest/15">

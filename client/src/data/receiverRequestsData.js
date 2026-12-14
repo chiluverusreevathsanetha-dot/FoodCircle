@@ -1,8 +1,8 @@
 import donorFoodImg from '../assets/donor-surplus-food.jpg'
 import foodBakeryImg from '../assets/food-bakery.jpg'
+import foodDairyImg from '../assets/food-dairy.jpg'
 import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
-import heroFoodImg from '../assets/hero-food-rescue.jpg'
 
 export const RECEIVER_REQUEST_STATUS_OPTIONS = [
   'Pending',
@@ -144,8 +144,8 @@ export const DEMO_RECEIVER_REQUESTS = [
     transportationArrangement: 'Receiver will collect',
     additionalMessage:
       'Donor allocated the batch to a closer care home within walking distance.',
-    image: heroFoodImg,
-    alt: 'Fresh surplus food crates prepared at a community hub',
+    image: foodDairyImg,
+    alt: 'Sealed glass milk bottles and chilled yogurt tubs in a wooden crate',
   },
   {
     id: 'rreq-606',

@@ -498,7 +498,7 @@ export default function CreateDonationPage() {
                       role="radio"
                       aria-checked={selected}
                       onClick={() => updateField('dietaryType', option.value)}
-                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
+                      className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-semibold transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
                         selected
                           ? 'border-brand-primary bg-brand-sage text-brand-forest ring-1 ring-brand-primary/25'
                           : 'border-brand-border bg-white text-brand-text hover:bg-brand-cream'
@@ -615,7 +615,7 @@ export default function CreateDonationPage() {
                       onClick={() =>
                         updateField('transportationPreference', option.value)
                       }
-                      className={`flex flex-col items-start rounded-2xl border p-4 text-left transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
+                      className={`flex flex-col items-start rounded-xl border p-4 text-left transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary ${
                         selected
                           ? 'border-brand-primary bg-brand-sage/65 ring-1 ring-brand-primary/25'
                           : 'border-brand-border bg-brand-cream/40 hover:border-brand-primary/35 hover:bg-brand-cream'

@@ -246,7 +246,7 @@ export default function ReceiverPickupManagementPage() {
       {/* Summary Cards */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-brand-muted">
+          <h2 className="text-sm font-semibold text-brand-muted">
             Collection Summary
           </h2>
           <span className="inline-flex items-center rounded-full bg-brand-yellow/75 px-3 py-1 text-xs font-semibold text-brand-forest ring-1 ring-brand-forest/15">
@@ -264,19 +264,17 @@ export default function ReceiverPickupManagementPage() {
                 hoverable
                 className={`p-5 ${card.tint}`}
               >
-                <div className="flex items-center justify-between">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-brand-forest shadow-xs ring-1 ring-brand-forest/10">
-                    <Icon className="h-5 w-5" aria-hidden="true" />
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-2 text-sm font-medium text-brand-text">
+                    <Icon className="h-4 w-4 text-brand-muted shrink-0" aria-hidden="true" />
+                    <span>{card.label}</span>
                   </span>
-                  <span className="rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-semibold text-brand-muted ring-1 ring-brand-border">
+                  <span className="text-[11px] font-medium text-brand-muted">
                     Demo data
                   </span>
                 </div>
-                <p className="mt-3.5 text-3xl font-extrabold tracking-tight text-brand-forest">
+                <p className="mt-3 text-3xl font-bold tracking-tight text-brand-forest tabular-nums">
                   {card.value}
-                </p>
-                <p className="mt-0.5 text-sm font-semibold text-brand-text">
-                  {card.label}
                 </p>
               </Card>
             )
@@ -362,7 +360,7 @@ export default function ReceiverPickupManagementPage() {
                   <img
                     src={item.image}
                     alt={item.alt || item.donationName}
-                    className="aspect-16/10 w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    className="aspect-16/10 w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-semibold text-brand-forest shadow-xs">
                     {item.category}

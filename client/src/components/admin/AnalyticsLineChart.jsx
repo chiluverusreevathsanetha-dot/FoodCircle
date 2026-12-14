@@ -123,7 +123,7 @@ export default function AnalyticsLineChart({ data = [] }) {
                   fill={isSelected ? '#14532D' : '#FFFFFF'}
                   stroke="#15803D"
                   strokeWidth="2.5"
-                  className="cursor-pointer transition-all"
+                  className="cursor-pointer transition-colors"
                   onMouseEnter={() => setActiveIndex(idx)}
                   onClick={() => setActiveIndex(idx)}
                 />
