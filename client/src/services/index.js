@@ -1,5 +1,6 @@
 export {
   loginUser,
+  registerUser,
   requestPasswordReset,
   resendVerificationCode,
   resetPassword,

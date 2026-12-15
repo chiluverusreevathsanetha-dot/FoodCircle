@@ -24,7 +24,7 @@ export default function Card({
 
   return (
     <div
-      className={`rounded-2xl border border-brand-border ${
+      className={`min-w-0 rounded-2xl border border-brand-border ${
         subtle ? 'bg-brand-cream' : 'bg-white'
       } shadow-xs ${
         hoverable
@@ -45,7 +45,7 @@ export default function Card({
               <p className="mt-0.5 text-sm text-brand-muted">{subtitle}</p>
             )}
           </div>
-          {headerAction && <div className="shrink-0">{headerAction}</div>}
+          {headerAction && <div className="min-w-0 shrink-0 max-w-full">{headerAction}</div>}
         </div>
       )}
 

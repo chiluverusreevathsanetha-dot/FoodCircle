@@ -3,10 +3,46 @@ import foodBakeryImg from '../assets/food-bakery.jpg'
 import foodDairyImg from '../assets/food-dairy.jpg'
 import foodMealsImg from '../assets/food-meals.jpg'
 import foodProduceImg from '../assets/food-produce.jpg'
+import {
+  createRelativeDemoDate,
+  formatDemoDateTimeLabel,
+} from '../utils/donationExpiry.js'
+
+const DEMO_REFERENCE_MS = Date.now()
+
+function buildDemoTiming({
+  preparedHoursOffset,
+  safetyHoursOffset = 0,
+  safetyDaysOffset = 0,
+  createdHoursOffset,
+}) {
+  const prepDate = createRelativeDemoDate({
+    hoursFromNow: preparedHoursOffset,
+    referenceMs: DEMO_REFERENCE_MS,
+  })
+  const safetyDate = createRelativeDemoDate({
+    hoursFromNow: safetyHoursOffset,
+    daysFromNow: safetyDaysOffset,
+    referenceMs: DEMO_REFERENCE_MS,
+  })
+  const createdDate = createRelativeDemoDate({
+    hoursFromNow: createdHoursOffset,
+    referenceMs: DEMO_REFERENCE_MS,
+  })
+
+  return {
+    preparationDate: formatDemoDateTimeLabel(prepDate),
+    safetyDeadline: formatDemoDateTimeLabel(safetyDate),
+    safetyDeadlineIso: safetyDate.toISOString(),
+    createdAt: createdDate.toISOString(),
+  }
+}
 
 /**
  * Clearly labelled demo food donations for Receiver Discovery.
  * Only safe, active, non-expired donations appear; no exact addresses or phone numbers are included.
+ * Deadlines are anchored dynamically relative to current browser time so demo listings remain
+ * valid regardless of calendar date while keeping expired sample listings strictly in the past.
  */
 export const DEMO_AVAILABLE_DONATIONS = [
   {
@@ -26,10 +62,11 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 6:30 PM – 8:30 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 18 * 60 + 30,
-    preparationDate: 'Dec 14, 2026 · 2:30 PM',
-    safetyDeadline: 'Dec 14, 2026 · 10:30 PM',
-    safetyDeadlineIso: '2026-12-14T22:30:00',
-    createdAt: '2026-12-13T15:30:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -3,
+      safetyHoursOffset: 6,
+      createdHoursOffset: -2,
+    }),
     donorName: 'GreenLeaf Kitchen (Demo)',
     donorType: 'Restaurant',
     transportationPreference: 'Receiver will collect',
@@ -55,10 +92,11 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 7:00 PM – 9:00 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 19 * 60,
-    preparationDate: 'Dec 14, 2026 · 8:00 AM',
-    safetyDeadline: 'Dec 15, 2026 · 10:00 AM',
-    safetyDeadlineIso: '2026-12-15T10:00:00',
-    createdAt: '2026-12-13T14:50:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -8,
+      safetyHoursOffset: 18,
+      createdHoursOffset: -3,
+    }),
     donorName: 'Morning Hearth Bakery (Demo)',
     donorType: 'Bakery',
     transportationPreference: 'Decide later',
@@ -84,10 +122,11 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 5:30 PM – 7:30 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 17 * 60 + 30,
-    preparationDate: 'Dec 14, 2026 · 11:00 AM',
-    safetyDeadline: 'Dec 15, 2026 · 6:00 PM',
-    safetyDeadlineIso: '2026-12-15T18:00:00',
-    createdAt: '2026-12-13T13:20:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -6,
+      safetyHoursOffset: 28,
+      createdHoursOffset: -4,
+    }),
     donorName: 'Harvest Corner Market (Demo)',
     donorType: 'Other',
     transportationPreference: 'Donor will deliver',
@@ -113,10 +152,11 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Today, 8:00 PM – 9:15 PM',
     pickupWindowTag: 'Today Evening',
     pickupSortMinutes: 20 * 60,
-    preparationDate: 'Dec 14, 2026 · 4:30 PM',
-    safetyDeadline: 'Dec 14, 2026 · 11:30 PM',
-    safetyDeadlineIso: '2026-12-14T23:30:00',
-    createdAt: '2026-12-13T16:15:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -2,
+      safetyHoursOffset: 7,
+      createdHoursOffset: -1,
+    }),
     donorName: 'Oakridge Student Hostel (Demo)',
     donorType: 'Hostel',
     transportationPreference: 'Receiver will collect',
@@ -142,10 +182,11 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Tomorrow, 9:00 AM – 11:30 AM',
     pickupWindowTag: 'Morning',
     pickupSortMinutes: 9 * 60,
-    preparationDate: 'Dec 14, 2026 · 1:00 PM',
-    safetyDeadline: 'Dec 15, 2026 · 3:00 PM',
-    safetyDeadlineIso: '2026-12-15T15:00:00',
-    createdAt: '2026-12-13T11:45:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -5,
+      safetyHoursOffset: 20,
+      createdHoursOffset: -6,
+    }),
     donorName: 'Courtyard Events Catering (Demo)',
     donorType: 'Event Organizer',
     transportationPreference: 'Receiver will collect',
@@ -171,10 +212,11 @@ export const DEMO_AVAILABLE_DONATIONS = [
     pickupAvailability: 'Tomorrow, 10:00 AM – 2:00 PM',
     pickupWindowTag: 'Morning',
     pickupSortMinutes: 10 * 60,
-    preparationDate: 'Dec 12, 2026 · 4:00 PM',
-    safetyDeadline: 'Dec 20, 2026 · 6:00 PM',
-    safetyDeadlineIso: '2026-12-20T18:00:00',
-    createdAt: '2026-12-12T18:00:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -48,
+      safetyDaysOffset: 5,
+      createdHoursOffset: -30,
+    }),
     donorName: 'Garden City Hotel (Demo)',
     donorType: 'Hotel',
     transportationPreference: 'Donor will deliver',
@@ -204,9 +246,11 @@ export const DEMO_UNAVAILABLE_SAVED_DONATIONS = [
     approximateLocation: 'Domlur · Approx. area (Demo)',
     distanceKm: 2.6,
     pickupAvailability: 'Yesterday, 1:00 PM – 3:00 PM',
-    preparationDate: 'Dec 13, 2026 · 10:30 AM',
-    safetyDeadline: 'Dec 13, 2026 · 4:00 PM',
-    createdAt: '2026-12-13T11:00:00',
+    ...buildDemoTiming({
+      preparedHoursOffset: -28,
+      safetyHoursOffset: -20,
+      createdHoursOffset: -27,
+    }),
     donorName: 'Lotus Community Cafe (Demo)',
     donorType: 'Restaurant',
     transportationPreference: 'Receiver will collect',

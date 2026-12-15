@@ -17,7 +17,7 @@ export default function AdminOverviewSectionCard({
       title={title}
       subtitle={subtitle}
       headerAction={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {badgeLabel && (
             <Badge variant="warning" size="sm">
               {badgeLabel}

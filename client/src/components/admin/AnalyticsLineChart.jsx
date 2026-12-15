@@ -49,7 +49,7 @@ export default function AnalyticsLineChart({ data = [] }) {
   const activePoint = points[Math.min(activeIndex, points.length - 1)]
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       {/* Interactive Metric Pill */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-border bg-brand-cream/65 px-4 py-2.5 text-xs sm:text-sm">
         <span className="font-semibold text-brand-forest">

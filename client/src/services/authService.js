@@ -72,6 +72,18 @@ export function resetPassword({ token, password }) {
 }
 
 /**
+ * Sends a registration payload to the ShareBite backend API.
+ * Never persists passwords on the client.
+ */
+export function registerUser(payload) {
+  return postAuthJson(
+    '/auth/register',
+    payload,
+    'Account registration failed',
+  )
+}
+
+/**
  * Verifies a user's email address with a 6-digit OTP against the backend API.
  */
 export function verifyEmailCode({ email, otp }) {

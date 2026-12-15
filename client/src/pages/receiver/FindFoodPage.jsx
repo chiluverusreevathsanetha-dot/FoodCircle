@@ -24,7 +24,10 @@ import {
 } from '../../components/receiver'
 import { useSavedDonations } from '../../context'
 import { DEMO_AVAILABLE_DONATIONS } from '../../data/receiverDonationsData.js'
-import { sortDonationsByDistance } from '../../utils'
+import {
+  isDonationUnavailableOrExpired,
+  sortDonationsByDistance,
+} from '../../utils'
 
 /**
  * ShareBite Receiver Find Food page displaying safe free food donations sorted nearest-first.
@@ -40,21 +43,9 @@ export default function FindFoodPage() {
 
   // Safety guard + ascending distance order (nearest first, farthest last; coordinate-ready)
   const sortedDonations = useMemo(() => {
-    const safeActive = DEMO_AVAILABLE_DONATIONS.filter((item) => {
-      if (
-        !item.isSafeAndActive ||
-        item.availableQuantity <= 0 ||
-        item.availabilityStatus === 'Expired' ||
-        item.availabilityStatus === 'Cancelled' ||
-        item.availabilityStatus === 'Unavailable'
-      ) {
-        return false
-      }
-      if (item.safetyDeadlineIso) {
-        return new Date(item.safetyDeadlineIso).getTime() > evaluatedAt
-      }
-      return true
-    })
+    const safeActive = DEMO_AVAILABLE_DONATIONS.filter(
+      (item) => !isDonationUnavailableOrExpired(item, evaluatedAt),
+    )
     return sortDonationsByDistance(safeActive)
   }, [evaluatedAt])
 
@@ -142,6 +133,8 @@ export default function FindFoodPage() {
                   <img
                     src={item.image}
                     alt={item.alt || item.foodName}
+                    loading="lazy"
+                    decoding="async"
                     className="aspect-4/3 w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">

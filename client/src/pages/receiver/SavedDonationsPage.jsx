@@ -26,17 +26,11 @@ import {
 } from '../../components/receiver'
 import { useSavedDonations } from '../../context'
 import { ALL_DEMO_DONATION_RECORDS } from '../../data/receiverDonationsData.js'
-import { sortDonationsByDistance } from '../../utils'
-
-function isDonationUnavailable(item) {
-  return (
-    !item.isSafeAndActive ||
-    item.availableQuantity <= 0 ||
-    item.availabilityStatus === 'Expired' ||
-    item.availabilityStatus === 'Cancelled' ||
-    item.availabilityStatus === 'Unavailable'
-  )
-}
+import {
+  isDonationUnavailableOrExpired,
+  isSafetyDeadlineExpired,
+  sortDonationsByDistance,
+} from '../../utils'
 
 function getAvailabilityBadgeVariant(status) {
   if (status === 'Available') return 'success'
@@ -56,6 +50,7 @@ export default function SavedDonationsPage() {
   const [detailsDonation, setDetailsDonation] = useState(null)
   const [requestDonation, setRequestDonation] = useState(null)
   const [demoNotice, setDemoNotice] = useState('')
+  const [evaluatedAt] = useState(() => Date.now())
 
   const savedDonations = useMemo(() => {
     const matched = ALL_DEMO_DONATION_RECORDS.filter((item) =>
@@ -65,8 +60,11 @@ export default function SavedDonationsPage() {
   }, [savedIds])
 
   const unavailableCount = useMemo(
-    () => savedDonations.filter(isDonationUnavailable).length,
-    [savedDonations],
+    () =>
+      savedDonations.filter((item) =>
+        isDonationUnavailableOrExpired(item, evaluatedAt),
+      ).length,
+    [savedDonations, evaluatedAt],
   )
 
   const handleRemove = (item) => {
@@ -158,7 +156,12 @@ export default function SavedDonationsPage() {
       ) : (
         <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
           {savedDonations.map((item) => {
-            const unavailable = isDonationUnavailable(item)
+            const deadlineExpired = isSafetyDeadlineExpired(item, evaluatedAt)
+            const unavailable = isDonationUnavailableOrExpired(item, evaluatedAt)
+            const effectiveStatus =
+              deadlineExpired && item.availabilityStatus !== 'Cancelled'
+                ? 'Expired'
+                : item.availabilityStatus
 
             return (
               <Card
@@ -173,6 +176,8 @@ export default function SavedDonationsPage() {
                   <img
                     src={item.image}
                     alt={item.alt || item.foodName}
+                    loading="lazy"
+                    decoding="async"
                     className={`aspect-4/3 w-full object-cover ${
                       unavailable ? 'grayscale-[35%]' : ''
                     }`}
@@ -182,14 +187,12 @@ export default function SavedDonationsPage() {
                   </span>
                   <div className="absolute right-3 top-3">
                     <Badge
-                      variant={getAvailabilityBadgeVariant(
-                        item.availabilityStatus,
-                      )}
+                      variant={getAvailabilityBadgeVariant(effectiveStatus)}
                       size="sm"
                       dot
                       className="shadow-xs"
                     >
-                      {item.availabilityStatus}
+                      {effectiveStatus}
                     </Badge>
                   </div>
                 </div>
@@ -218,9 +221,11 @@ export default function SavedDonationsPage() {
                       >
                         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
                         <span>
-                          No longer available ({item.availabilityStatus}).{' '}
+                          No longer available ({effectiveStatus}).{' '}
                           {item.unavailableReason ||
-                            'This donation can no longer be requested.'}
+                            (deadlineExpired
+                              ? 'Food safety deadline has passed.'
+                              : 'This donation can no longer be requested.')}
                         </span>
                       </div>
                     )}

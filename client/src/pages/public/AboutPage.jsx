@@ -298,6 +298,8 @@ export default function AboutPage() {
               <img
                 src={donorFoodImg}
                 alt="Prepared surplus meals and bakery trays ready for donation"
+                loading="lazy"
+                decoding="async"
                 className="aspect-4/3 max-h-56 w-full object-cover"
               />
             </div>
@@ -349,6 +351,8 @@ export default function AboutPage() {
               <img
                 src={receiverMealsImg}
                 alt="Community volunteers receiving and organizing rescued food"
+                loading="lazy"
+                decoding="async"
                 className="aspect-4/3 max-h-56 w-full object-cover"
               />
             </div>

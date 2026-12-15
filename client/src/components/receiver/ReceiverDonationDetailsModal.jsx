@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   AlertCircle,
   Bookmark,
@@ -13,6 +14,10 @@ import {
   Utensils,
 } from 'lucide-react'
 import { Badge, Button, Modal } from '../common'
+import {
+  isDonationUnavailableOrExpired,
+  isSafetyDeadlineExpired,
+} from '../../utils'
 
 /**
  * Modal displaying full safe food donation details without exposing exact addresses or private phone numbers.
@@ -25,14 +30,16 @@ export default function ReceiverDonationDetailsModal({
   onToggleSave,
   onRequestFood,
 }) {
+  const [evaluatedAt] = useState(() => Date.now())
+
   if (!donation) return null
 
-  const isUnavailable =
-    !donation.isSafeAndActive ||
-    donation.availableQuantity <= 0 ||
-    donation.availabilityStatus === 'Expired' ||
-    donation.availabilityStatus === 'Cancelled' ||
-    donation.availabilityStatus === 'Unavailable'
+  const deadlineExpired = isSafetyDeadlineExpired(donation, evaluatedAt)
+  const isUnavailable = isDonationUnavailableOrExpired(donation, evaluatedAt)
+  const effectiveStatus =
+    deadlineExpired && donation.availabilityStatus !== 'Cancelled'
+      ? 'Expired'
+      : donation.availabilityStatus
 
   return (
     <Modal
@@ -81,7 +88,7 @@ export default function ReceiverDonationDetailsModal({
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
             <span>
-              This donation is currently <strong>{donation.availabilityStatus}</strong> and can no longer be requested.
+              This donation is currently <strong>{effectiveStatus}</strong> and can no longer be requested.
             </span>
           </div>
         )}
@@ -97,7 +104,9 @@ export default function ReceiverDonationDetailsModal({
           <Badge variant="primary">FREE FOOD DONATION</Badge>
           <Badge variant="neutral">{donation.category}</Badge>
           <Badge variant="success">{donation.dietaryType}</Badge>
-          <Badge variant="warning">{donation.availabilityStatus}</Badge>
+          <Badge variant={isUnavailable ? 'danger' : 'warning'}>
+            {effectiveStatus}
+          </Badge>
         </div>
 
         <p className="text-sm leading-6 text-brand-muted">

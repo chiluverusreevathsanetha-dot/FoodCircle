@@ -257,6 +257,8 @@ export default function HomePage() {
                 <img
                   src={item.image}
                   alt={item.alt}
+                  loading="lazy"
+                  decoding="async"
                   className="aspect-4/3 w-full object-cover"
                 />
                 <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">
@@ -386,6 +388,8 @@ export default function HomePage() {
                           <img
                             src={item.image}
                             alt={item.alt}
+                            loading="lazy"
+                            decoding="async"
                             className="aspect-16/10 w-full rounded-lg object-cover"
                           />
                         </div>
@@ -429,6 +433,8 @@ export default function HomePage() {
                   <img
                     src={storyBridgeImg}
                     alt="Local cafe donor handing fresh surplus food crates to smiling community volunteers"
+                    loading="lazy"
+                    decoding="async"
                     className="aspect-4/3 w-full rounded-xl object-cover"
                   />
                 </div>
@@ -437,6 +443,8 @@ export default function HomePage() {
                   <img
                     src={receiverMealsImg}
                     alt="Volunteers at a community kitchen unpacking rescued meals and produce"
+                    loading="lazy"
+                    decoding="async"
                     className="aspect-4/3 w-full rounded-xl object-cover"
                   />
                 </div>
@@ -623,6 +631,8 @@ export default function HomePage() {
                   <img
                     src={ctaCommunityImg}
                     alt="Volunteers in olive and forest-green aprons packing kraft meal boxes and apples into an insulated community rescue crate"
+                    loading="lazy"
+                    decoding="async"
                     className="aspect-4/3 w-full rounded-xl object-cover"
                   />
                 </div>

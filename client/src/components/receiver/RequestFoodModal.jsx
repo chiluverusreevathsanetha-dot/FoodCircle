@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { CheckCircle2, Package, Truck } from 'lucide-react'
 import { Badge, Button, Input, Modal, Textarea } from '../common'
+import { isDonationUnavailableOrExpired } from '../../utils'
 
 /**
  * Receiver modal to submit a demo food request for a chosen free donation listing.
@@ -27,17 +28,7 @@ export default function RequestFoodModal({
   const handleSubmit = (event) => {
     event.preventDefault()
 
-    const isUnsafeOrUnavailable =
-      !donation.isSafeAndActive ||
-      donation.availableQuantity <= 0 ||
-      donation.availabilityStatus === 'Expired' ||
-      donation.availabilityStatus === 'Cancelled' ||
-      donation.availabilityStatus === 'Unavailable' ||
-      (donation.safetyDeadlineIso
-        ? new Date(donation.safetyDeadlineIso).getTime() <= Date.now()
-        : false)
-
-    if (isUnsafeOrUnavailable) {
+    if (isDonationUnavailableOrExpired(donation)) {
       setError('This food donation is expired or no longer available for requests.')
       return
     }

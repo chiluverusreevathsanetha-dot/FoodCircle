@@ -321,6 +321,8 @@ export default function MyRequestsPage() {
                   <img
                     src={item.image}
                     alt={item.alt || item.donationName}
+                    loading="lazy"
+                    decoding="async"
                     className="aspect-16/10 w-full object-cover"
                   />
                   <span className="absolute left-3 top-3 rounded-full bg-brand-sage/95 px-2.5 py-1 text-[11px] font-bold tracking-wide text-brand-forest shadow-xs ring-1 ring-brand-forest/15">

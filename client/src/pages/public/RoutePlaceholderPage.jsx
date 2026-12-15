@@ -3,12 +3,12 @@ import { ArrowLeft, Compass } from 'lucide-react'
 import { Button, EmptyState, PageHeading } from '../../components/common'
 
 /**
- * Lightweight route destination placeholder until individual feature pages are built.
+ * Clean 404 Not Found recovery view used for unmatched public and role workspace routes.
  */
 export default function RoutePlaceholderPage({
-  title,
-  description,
-  eyebrow = 'ShareBite Navigation',
+  title = 'Page Not Found',
+  description = 'The page you requested could not be found or may have moved.',
+  eyebrow = '404',
   backTo = '/',
   backLabel = 'Back to Home',
   returnButtonLabel = 'Return to Homepage',
@@ -28,8 +28,8 @@ export default function RoutePlaceholderPage({
 
       <EmptyState
         icon={<Compass className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
-        title={`Navigated to ${location.pathname}${location.search}`}
-        description="This route is connected and ready for the next implementation step."
+        title={`No page found at "${location.pathname}"`}
+        description="Use the navigation menu or return to a verified section of ShareBite."
         action={
           <Button
             variant="primary"
