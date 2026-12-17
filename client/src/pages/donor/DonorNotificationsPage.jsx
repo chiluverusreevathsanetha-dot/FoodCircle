@@ -37,7 +37,7 @@ const TONE_CLASSES = {
 }
 
 /**
- * ShareBite Donor Notifications centre inside the Donor Dashboard Layout.
+ * FoodCircle Donor Notifications centre inside the Donor Dashboard Layout.
  */
 export default function DonorNotificationsPage() {
   const navigate = useNavigate()

@@ -37,7 +37,7 @@ const TONE_CLASSES = {
 }
 
 /**
- * ShareBite Receiver Notifications centre inside the existing Receiver Dashboard Layout.
+ * FoodCircle Receiver Notifications centre inside the existing Receiver Dashboard Layout.
  */
 export default function ReceiverNotificationsPage() {
   const navigate = useNavigate()

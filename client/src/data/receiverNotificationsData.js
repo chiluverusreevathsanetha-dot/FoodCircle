@@ -119,7 +119,7 @@ export const DEMO_RECEIVER_NOTIFICATIONS = [
     title: 'Live Notification Service Pending (Demo)',
     description:
       'Sample receiver notification feed is active. Real-time REST and Socket.IO updates will connect in a later phase.',
-    donationName: 'ShareBite Platform',
+    donationName: 'FoodCircle Platform',
     timestamp: 'Dec 12, 2026 · 9:30 AM',
     read: true,
     targetPath: '/receiver/settings',

@@ -1,111 +1,60 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api'
+import { apiClient } from './apiClient.js'
 
-async function postAuthJson(path, body, fallbackError, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    ...options,
-    body: JSON.stringify(body),
+/**
+ * Registers a new FoodCircle donor or receiver account (POST /api/v1/auth/register).
+ */
+export async function registerUser(payload) {
+  const { data } = await apiClient.post('/auth/register', payload)
+  return data
+}
+
+/**
+ * Authenticates with email and password via POST /api/v1/auth/login.
+ * Never stores passwords in browser storage.
+ */
+export async function loginUser({ email, password }) {
+  const { data } = await apiClient.post('/auth/login', {
+    email: typeof email === 'string' ? email.trim() : '',
+    password,
   })
-
-  let payload = null
-  try {
-    payload = await response.json()
-  } catch {
-    payload = null
-  }
-
-  if (!response.ok) {
-    throw new Error(
-      payload?.message || `${fallbackError} (status ${response.status}).`,
-    )
-  }
-
-  return payload
+  return data
 }
 
 /**
- * Sends login credentials to the ShareBite backend authentication endpoint.
- * Never persists passwords on the client.
+ * Restores the authoritative user session from MongoDB using GET /api/v1/auth/me.
  */
-export function loginUser({ email, password, role, rememberMe }) {
-  return postAuthJson(
-    '/auth/login',
-    {
-      email: email.trim(),
-      password,
-      role,
-      rememberMe: Boolean(rememberMe),
-    },
-    'Login failed',
-    { credentials: 'include' },
-  )
+export async function fetchCurrentUser() {
+  const { data } = await apiClient.get('/auth/me')
+  return data
 }
 
 /**
- * Sends a password reset request to the ShareBite backend API.
+ * Verifies a user's email address using the cryptographic verification token (POST /api/v1/auth/verify-email).
  */
-export function requestPasswordReset(email) {
-  return postAuthJson(
-    '/auth/forgot-password',
-    { email: email.trim() },
-    'Password reset request failed',
-  )
+export async function verifyEmailToken(token) {
+  const { data } = await apiClient.post('/auth/verify-email', {
+    token: typeof token === 'string' ? token.trim() : '',
+  })
+  return data
 }
 
 /**
- * Submits a new password with a reset token to the ShareBite backend API.
- * Never persists passwords in browser storage.
+ * Sends a generic password recovery request (POST /api/v1/auth/forgot-password).
  */
-export function resetPassword({ token, password }) {
-  return postAuthJson(
-    '/auth/reset-password',
-    {
-      token: token || '',
-      password,
-    },
-    'Password reset failed',
-  )
+export async function requestPasswordReset(email) {
+  const { data } = await apiClient.post('/auth/forgot-password', {
+    email: typeof email === 'string' ? email.trim() : '',
+  })
+  return data
 }
 
 /**
- * Sends a registration payload to the ShareBite backend API.
- * Never persists passwords on the client.
+ * Resets account password using the time-limited reset token (POST /api/v1/auth/reset-password).
  */
-export function registerUser(payload) {
-  return postAuthJson(
-    '/auth/register',
-    payload,
-    'Account registration failed',
-  )
-}
-
-/**
- * Verifies a user's email address with a 6-digit OTP against the backend API.
- */
-export function verifyEmailCode({ email, otp }) {
-  return postAuthJson(
-    '/auth/verify-email',
-    {
-      email: email?.trim() || '',
-      otp,
-    },
-    'Email verification failed',
-  )
-}
-
-/**
- * Requests a new email verification code from the backend API.
- */
-export function resendVerificationCode(email) {
-  return postAuthJson(
-    '/auth/resend-verification',
-    {
-      email: email?.trim() || '',
-    },
-    'Resend verification code failed',
-  )
+export async function resetPassword({ token, newPassword }) {
+  const { data } = await apiClient.post('/auth/reset-password', {
+    token: typeof token === 'string' ? token.trim() : '',
+    newPassword,
+  })
+  return data
 }

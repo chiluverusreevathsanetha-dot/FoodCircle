@@ -36,6 +36,13 @@ function errorHandler(err, _req, res, _next) {
     })
   }
 
+  if (err?.type === 'entity.too.large' || err?.status === 413) {
+    return res.status(413).json({
+      success: false,
+      message: 'Request payload exceeds maximum allowed size.',
+    })
+  }
+
   if (err?.code === 11000) {
     const duplicateField = Object.keys(err.keyPattern || {})[0] || 'field'
     const message =

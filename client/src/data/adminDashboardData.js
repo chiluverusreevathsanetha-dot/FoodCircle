@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 
 /**
- * Clearly labelled sample summary cards for the ShareBite Admin Dashboard UI preview.
+ * Clearly labelled sample summary cards for the FoodCircle Admin Dashboard UI preview.
  * Not live platform statistics.
  */
 export const ADMIN_SUMMARY_CARDS = [

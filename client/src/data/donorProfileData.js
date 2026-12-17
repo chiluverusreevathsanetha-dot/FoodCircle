@@ -42,7 +42,7 @@ export const DONOR_NOTIFICATION_OPTIONS = [
  */
 export const INITIAL_DONOR_PROFILE = {
   fullName: 'Ananya Sharma (Demo)',
-  email: 'donor-demo@sharebite.example',
+  email: 'donor-demo@foodcircle.example',
   phone: '+91 98000 00000',
   donorType: 'Restaurant',
   organizationName: 'GreenLeaf Kitchen (Demo)',

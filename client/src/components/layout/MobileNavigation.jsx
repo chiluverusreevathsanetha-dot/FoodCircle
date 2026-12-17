@@ -88,7 +88,7 @@ export default function MobileNavigation({
         {mode === 'dashboard' && user && (
           <div className="border-b border-brand-border bg-brand-surface/70 px-4 py-3.5">
             <p className="text-sm font-semibold text-brand-text truncate">
-              {user.name || 'ShareBite Member'}
+              {user.name || 'FoodCircle Member'}
             </p>
             {user.organization && (
               <p className="text-xs text-brand-muted truncate">

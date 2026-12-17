@@ -77,12 +77,12 @@ export const DEMO_ACTIVE_SESSIONS = [
 ]
 
 /**
- * Default demo state for ShareBite Admin Settings.
+ * Default demo state for FoodCircle Admin Settings.
  */
 export const INITIAL_ADMIN_SETTINGS = {
   profile: {
     fullName: 'Siddharth Rao (Demo Admin)',
-    email: 'admin-demo@sharebite.example',
+    email: 'admin-demo@foodcircle.example',
     phone: '+91 98000 55000',
     role: 'Platform Administrator',
   },
@@ -90,8 +90,8 @@ export const INITIAL_ADMIN_SETTINGS = {
     twoFactorEnabledDemo: true,
   },
   platform: {
-    platformName: 'ShareBite',
-    platformTagline: 'Rescue Food. Connect Communities. Reduce Waste.',
+    platformName: 'FoodCircle',
+    platformTagline: 'Rescue Food. Share Hope. Build a Better Circle.',
     dateTimeFormat: 'dd-mmm-12h',
     defaultDashboardView: '/admin/dashboard',
     defaultNotifications: {

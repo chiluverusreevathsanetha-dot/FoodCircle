@@ -45,7 +45,7 @@ const PIN_PATTERN = /^\d{6}$/
 const PHONE_PATTERN = /^[+\d\s()-]{8,18}$/
 
 /**
- * ShareBite Donor Profile & Settings page inside the existing Donor Dashboard Layout.
+ * FoodCircle Donor Profile & Settings page inside the existing Donor Dashboard Layout.
  */
 export default function DonorProfileSettingsPage() {
   const navigate = useNavigate()
@@ -255,7 +255,7 @@ export default function DonorProfileSettingsPage() {
     })
   }
 
-  const initials = (profile.fullName || 'SB')
+  const initials = (profile.fullName || 'FC')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -318,7 +318,7 @@ export default function DonorProfileSettingsPage() {
                   />
                 ) : (
                   <span className="flex h-18 w-18 shrink-0 items-center justify-center rounded-2xl bg-brand-primary text-xl font-bold text-white shadow-xs">
-                    {initials || 'SB'}
+                    {initials || 'FC'}
                   </span>
                 )}
                 <div>
@@ -599,7 +599,7 @@ export default function DonorProfileSettingsPage() {
                   <span>Password &amp; Security</span>
                 </div>
                 <p className="text-xs leading-5 text-brand-muted">
-                  Update your password regularly to keep your ShareBite donor account protected.
+                  Update your password regularly to keep your FoodCircle donor account protected.
                 </p>
               </div>
               <div>
@@ -674,7 +674,7 @@ export default function DonorProfileSettingsPage() {
               <div className="space-y-1">
                 <p className="text-sm font-bold text-red-800">Session Logout</p>
                 <p className="text-xs leading-5 text-red-700/90">
-                  End your current donor preview session and return to the ShareBite login page.
+                  End your current donor preview session and return to the FoodCircle login page.
                 </p>
               </div>
               <div>
@@ -787,7 +787,7 @@ export default function DonorProfileSettingsPage() {
         isOpen={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}
         title="Confirm Logout"
-        description="Are you sure you want to log out of your ShareBite donor session?"
+        description="Are you sure you want to log out of your FoodCircle donor session?"
         size="sm"
         footer={
           <>

@@ -80,7 +80,7 @@ function createProtectMiddleware({
       if (user.accountStatus === 'suspended') {
         throw new ApiError(
           403,
-          'Your account has been suspended. Please contact ShareBite support.',
+          'Your account has been suspended. Please contact FoodCircle support.',
         )
       }
 

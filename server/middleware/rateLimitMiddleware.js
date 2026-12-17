@@ -2,23 +2,62 @@ const ApiError = require('../utils/ApiError')
 const { hashToken } = require('../utils/tokenUtils')
 
 const ipRequestBuckets = new Map()
+const authIpBuckets = new Map()
 const emailCooldownMap = new Map()
 
-function pruneExpiredBuckets(now, windowMs, cooldownMs) {
-  if (ipRequestBuckets.size > 5000) {
-    for (const [key, entry] of ipRequestBuckets.entries()) {
-      if (now - entry.windowStart >= windowMs) {
-        ipRequestBuckets.delete(key)
+function pruneExpiredMapEntries(map, now, ttlMs) {
+  if (map.size > 5000) {
+    for (const [key, entry] of map.entries()) {
+      const timestamp = typeof entry === 'number' ? entry : entry.windowStart
+      if (now - timestamp >= ttlMs) {
+        map.delete(key)
       }
     }
   }
-  if (emailCooldownMap.size > 5000) {
-    for (const [key, lastAt] of emailCooldownMap.entries()) {
-      if (now - lastAt >= cooldownMs) {
-        emailCooldownMap.delete(key)
-      }
-    }
+}
+
+/**
+ * Applies fixed-window per-IP rate limiting to authentication endpoints (register, login, verify, reset).
+ */
+function authRateLimiter(req, res, next) {
+  const now = Date.now()
+  const parsedWindowMs = Number(process.env.AUTH_RATE_LIMIT_WINDOW_MS)
+  const windowMs =
+    Number.isFinite(parsedWindowMs) && parsedWindowMs > 0
+      ? parsedWindowMs
+      : 15 * 60 * 1000
+
+  const parsedMax = Number(process.env.AUTH_RATE_LIMIT_MAX)
+  const maxRequests =
+    Number.isFinite(parsedMax) && parsedMax > 0 ? parsedMax : 60
+
+  pruneExpiredMapEntries(authIpBuckets, now, windowMs)
+
+  const clientIp = req.ip || req.socket?.remoteAddress || 'unknown'
+  const routeKey = `${clientIp}:${req.baseUrl || ''}${req.path || ''}`
+  const existingEntry = authIpBuckets.get(routeKey)
+
+  if (!existingEntry || now - existingEntry.windowStart >= windowMs) {
+    authIpBuckets.set(routeKey, { count: 1, windowStart: now })
+    return next()
   }
+
+  if (existingEntry.count >= maxRequests) {
+    const retryAfterSec = Math.max(
+      1,
+      Math.ceil((existingEntry.windowStart + windowMs - now) / 1000),
+    )
+    res.set('Retry-After', String(retryAfterSec))
+    return next(
+      new ApiError(
+        429,
+        'Too many authentication attempts. Please try again later.',
+      ),
+    )
+  }
+
+  existingEntry.count += 1
+  return next()
 }
 
 /**
@@ -47,7 +86,8 @@ function passwordResetRateLimiter(req, res, next) {
       ? parsedCooldown * 1000
       : 60 * 1000
 
-  pruneExpiredBuckets(now, windowMs, cooldownMs)
+  pruneExpiredMapEntries(ipRequestBuckets, now, windowMs)
+  pruneExpiredMapEntries(emailCooldownMap, now, cooldownMs)
 
   const clientIp = req.ip || req.socket?.remoteAddress || 'unknown'
   const existingIpEntry = ipRequestBuckets.get(clientIp)
@@ -70,7 +110,10 @@ function passwordResetRateLimiter(req, res, next) {
     existingIpEntry.count += 1
   }
 
-  const rawEmail = req.body && typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : ''
+  const rawEmail =
+    req.body && typeof req.body.email === 'string'
+      ? req.body.email.trim().toLowerCase()
+      : ''
   if (rawEmail && cooldownMs > 0) {
     const emailKey = hashToken(rawEmail)
     const lastRequestedAt = emailCooldownMap.get(emailKey)
@@ -94,5 +137,6 @@ function passwordResetRateLimiter(req, res, next) {
 }
 
 module.exports = {
+  authRateLimiter,
   passwordResetRateLimiter,
 }

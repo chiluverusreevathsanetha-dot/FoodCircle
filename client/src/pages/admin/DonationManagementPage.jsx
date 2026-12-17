@@ -39,7 +39,7 @@ import { DONATION_STATUS_OPTIONS } from '../../data/donorDonationsData.js'
 const PAGE_SIZE = 5
 
 /**
- * ShareBite Admin Donation Management page for overseeing food listings, safety deadlines,
+ * FoodCircle Admin Donation Management page for overseeing food listings, safety deadlines,
  * and moderation status using demo state without bypassing donor or receiver roles.
  */
 export default function DonationManagementPage() {
@@ -230,7 +230,7 @@ export default function DonationManagementPage() {
       <PageHeading
         eyebrow="Admin Workspace"
         title="Donation Management"
-        subtitle="Monitor surplus food listings, safety deadlines, and moderation alerts across ShareBite."
+        subtitle="Monitor surplus food listings, safety deadlines, and moderation alerts across FoodCircle."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
         actions={

@@ -25,7 +25,7 @@ import {
   DONOR_TYPE_OPTIONS,
 } from '../../data/donorProfileData.js'
 import { ORGANIZATION_TYPE_OPTIONS } from '../../data/receiverRequirementsData.js'
-import { registerUser } from '../../services'
+import { useAuth } from '../../context'
 
 const ACCOUNT_TYPES = [
   {
@@ -45,17 +45,18 @@ const ACCOUNT_TYPES = [
 const PASSWORD_RULES = [
   { id: 'length', label: 'At least 8 characters', test: (v) => v.length >= 8 },
   { id: 'uppercase', label: 'At least one uppercase letter', test: (v) => /[A-Z]/.test(v) },
+  { id: 'lowercase', label: 'At least one lowercase letter', test: (v) => /[a-z]/.test(v) },
   { id: 'number', label: 'At least one number', test: (v) => /[0-9]/.test(v) },
-  { id: 'special', label: 'At least one special character', test: (v) => /[^A-Za-z0-9\s]/.test(v) },
 ]
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Split-screen ShareBite registration page supporting Donor and Receiver onboarding.
+ * Split-screen FoodCircle registration page supporting Donor and Receiver onboarding.
  */
 export default function RegisterPage() {
   const navigate = useNavigate()
+  const { register } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const accountType =
     searchParams.get('role') === 'receiver' ? 'receiver' : 'donor'
@@ -83,7 +84,7 @@ export default function RegisterPage() {
   const [errors, setErrors] = useState({})
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [demoSubmitted, setDemoSubmitted] = useState(null)
+  const [registrationResult, setRegistrationResult] = useState(null)
 
   const ruleResults = PASSWORD_RULES.map((rule) => ({
     ...rule,
@@ -185,7 +186,7 @@ export default function RegisterPage() {
 
     if (!form.acceptTerms) {
       nextErrors.acceptTerms =
-        'You must agree to ShareBite’s free redistribution & safety guidelines.'
+        'You must agree to FoodCircle’s free redistribution & safety guidelines.'
     }
 
     setErrors(nextErrors)
@@ -198,60 +199,60 @@ export default function RegisterPage() {
     if (!validateForm()) return
 
     const trimmedEmail = form.email.trim()
-    const basePayload = {
-      role: accountType,
+    const combinedAddress =
+      accountType === 'receiver'
+        ? [
+            form.organizationAddressArea.trim(),
+            form.area.trim(),
+            form.city.trim(),
+          ]
+            .filter(Boolean)
+            .join(', ')
+        : [form.area.trim(), form.city.trim()].filter(Boolean).join(', ')
+
+    const payload = {
       fullName: form.fullName.trim(),
       email: trimmedEmail,
-      phone: form.phone.trim(),
-      city: form.city.trim(),
-      area: form.area.trim(),
       password: form.password,
-    }
-
-    const rolePayload =
-      accountType === 'donor'
-        ? {
-            donorType: form.donorType,
-            organizationName: form.donorOrgName.trim(),
-            defaultPickupPreference: form.defaultPickupPreference,
-          }
-        : {
-            organizationName: form.organizationName.trim(),
-            organizationType: form.organizationType,
-            beneficiaryCount: Number(form.beneficiaryCount),
-            organizationAddressArea: form.organizationAddressArea.trim(),
-          }
-
-    if (import.meta.env.VITE_ENABLE_AUTH_API !== 'true') {
-      setForm((prev) => ({ ...prev, password: '', confirmPassword: '' }))
-      setDemoSubmitted({
-        role: accountType,
-        email: trimmedEmail,
-        name: form.fullName.trim(),
-        organizationName:
-          accountType === 'receiver'
-            ? form.organizationName.trim()
-            : form.donorOrgName.trim(),
-      })
-      return
+      role: accountType,
+      phone: form.phone.trim(),
+      address: combinedAddress,
+      organizationName:
+        accountType === 'receiver'
+          ? form.organizationName.trim()
+          : form.donorOrgName.trim(),
+      organizationType:
+        accountType === 'receiver' ? form.organizationType : form.donorType,
     }
 
     setIsSubmitting(true)
     try {
-      await registerUser({ ...basePayload, ...rolePayload })
+      const response = await register(payload)
       setForm((prev) => ({ ...prev, password: '', confirmPassword: '' }))
-      navigate('/verify-email', {
-        state: { email: trimmedEmail, role: accountType },
+      setRegistrationResult({
+        role: response?.user?.role || accountType,
+        email: response?.user?.email || trimmedEmail,
+        name: response?.user?.fullName || form.fullName.trim(),
+        organizationName: payload.organizationName,
+        message:
+          response?.message ||
+          'Account registered successfully. Please verify your email address.',
       })
     } catch (error) {
-      const isNetworkFailure =
-        error instanceof TypeError ||
-        error?.message?.toLowerCase().includes('failed to fetch')
+      if (Array.isArray(error?.errors) && error.errors.length > 0) {
+        const mappedFieldErrors = {}
+        error.errors.forEach((item) => {
+          if (item?.field && item?.message && !mappedFieldErrors[item.field]) {
+            mappedFieldErrors[item.field] = item.message
+          }
+        })
+        if (Object.keys(mappedFieldErrors).length > 0) {
+          setErrors((prev) => ({ ...prev, ...mappedFieldErrors }))
+        }
+      }
 
       setSubmitError(
-        isNetworkFailure
-          ? 'Backend registration API is not connected yet. Your form validation passed and is ready for integration.'
-          : error?.message || 'Unable to register right now. Please try again.',
+        error?.message || 'Unable to register right now. Please try again.',
       )
     } finally {
       setIsSubmitting(false)
@@ -264,14 +265,14 @@ export default function RegisterPage() {
         <div className="grid lg:grid-cols-12">
           {/* Left Side: Registration Form */}
           <div className="p-6 sm:p-10 lg:col-span-7 lg:p-12">
-            {demoSubmitted ? (
+            {registrationResult ? (
               <div className="space-y-6 py-4 animate-fade-up">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="warning" size="sm">
-                    Frontend Demo Registration
+                  <Badge variant="success" size="sm">
+                    Registration Created
                   </Badge>
                   <Badge variant="primary" size="sm" dot>
-                    {demoSubmitted.role === 'receiver'
+                    {registrationResult.role === 'receiver'
                       ? 'Food Receiver Account'
                       : 'Food Donor Account'}
                   </Badge>
@@ -283,14 +284,11 @@ export default function RegisterPage() {
                   </span>
                   <div className="space-y-1.5">
                     <h1 className="font-display-hand text-3xl font-bold text-brand-forest">
-                      Registration Validated (Demo)
+                      Check Your Email to Verify
                     </h1>
                     <p className="text-sm leading-6 text-brand-muted sm:text-base">
-                      Your{' '}
-                      <strong className="text-brand-text">
-                        {demoSubmitted.role === 'receiver' ? 'Food Receiver' : 'Food Donor'}
-                      </strong>{' '}
-                      details for <strong className="text-brand-text">{demoSubmitted.email}</strong> passed frontend validation. No real account was stored because the backend API is not connected yet.
+                      {registrationResult.message} We sent verification instructions for{' '}
+                      <strong className="text-brand-text">{registrationResult.email}</strong>. You will need to verify your email before logging in.
                     </p>
                   </div>
                 </div>
@@ -303,18 +301,18 @@ export default function RegisterPage() {
                     <li className="flex items-start gap-2">
                       <Mail className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
                       <span>
-                        <strong className="text-brand-text">1. Email Verification:</strong> Confirm ownership of <strong className="text-brand-text">{demoSubmitted.email}</strong> using a 6-digit verification code.
+                        <strong className="text-brand-text">1. Email Verification:</strong> Open the verification link (or paste your token) for <strong className="text-brand-text">{registrationResult.email}</strong>.
                       </span>
                     </li>
-                    {demoSubmitted.role === 'receiver' && (
+                    {registrationResult.role === 'receiver' && (
                       <li className="flex items-start gap-2">
                         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
                         <span>
-                          <strong className="text-brand-text">2. Organization Approval:</strong> Verifying your email does not automatically approve{' '}
+                          <strong className="text-brand-text">2. Organization Approval:</strong> Verifying your email does not automatically activate{' '}
                           <strong className="text-brand-text">
-                            {demoSubmitted.organizationName || 'your organization'}
+                            {registrationResult.organizationName || 'your organization'}
                           </strong>
-                          . ShareBite administrators review organization documents and capacity separately before enabling full receiving privileges.
+                          . FoodCircle administrators review receiver organizations separately before full receiving access is enabled.
                         </span>
                       </li>
                     )}
@@ -329,20 +327,20 @@ export default function RegisterPage() {
                     onClick={() =>
                       navigate('/verify-email', {
                         state: {
-                          email: demoSubmitted.email,
-                          role: demoSubmitted.role,
+                          email: registrationResult.email,
+                          role: registrationResult.role,
                         },
                       })
                     }
                   >
-                    Proceed to Email Verification
+                    Go to Email Verification
                   </Button>
                   <Button
                     variant="outline"
                     size="lg"
-                    onClick={() => setDemoSubmitted(null)}
+                    onClick={() => navigate('/login')}
                   >
-                    Edit Registration Details
+                    Back to Login
                   </Button>
                 </div>
               </div>
@@ -350,11 +348,11 @@ export default function RegisterPage() {
               <>
                 <div className="space-y-2.5">
                   <Badge variant="primary" dot icon={<Leaf className="h-3.5 w-3.5" />}>
-                    Join ShareBite Network
+                    Join FoodCircle Network
                   </Badge>
 
                   <h1 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-4xl">
-                    Create Your ShareBite Account
+                    Create Your FoodCircle Account
                   </h1>
 
                   <p className="text-sm text-brand-muted sm:text-base">
@@ -700,7 +698,7 @@ export default function RegisterPage() {
                         className="mt-1 h-4 w-4 rounded border-brand-border text-brand-primary focus:ring-brand-secondary"
                       />
                       <span>
-                        I agree to ShareBite’s non-commercial, free food sharing{' '}
+                        I agree to FoodCircle’s non-commercial, free food sharing{' '}
                         <Link
                           to="/terms"
                           className="font-semibold text-brand-primary hover:underline"
@@ -750,7 +748,7 @@ export default function RegisterPage() {
                 </form>
 
                 <div className="mt-7 border-t border-brand-border pt-5 text-center text-sm text-brand-muted">
-                  Already have a ShareBite account?{' '}
+                  Already have a FoodCircle account?{' '}
                   <Link
                     to={`/login?role=${accountType}`}
                     className="font-bold text-brand-primary transition-colors hover:text-brand-forest hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary rounded"
@@ -778,7 +776,7 @@ export default function RegisterPage() {
                   100% Free Community Food Rescue
                 </p>
                 <p className="text-sm leading-6 text-brand-sage/90">
-                  Every donation listed on ShareBite is shared free of charge—never sold or priced—to support community kitchens, shelters, orphanages, and care homes.
+                  Every donation listed on FoodCircle is shared free of charge—never sold or priced—to support community kitchens, shelters, orphanages, and care homes.
                 </p>
               </div>
             </div>

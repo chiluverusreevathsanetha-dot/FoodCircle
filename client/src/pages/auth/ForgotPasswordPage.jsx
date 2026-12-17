@@ -13,12 +13,13 @@ import { requestPasswordReset } from '../../services'
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Centered ShareBite Forgot Password page with email validation and frontend demo confirmation state.
+ * Centered FoodCircle Forgot Password page with email validation and frontend demo confirmation state.
  */
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('')
   const [error, setError] = useState('')
   const [submittedEmail, setSubmittedEmail] = useState('')
+  const [confirmationMessage, setConfirmationMessage] = useState('')
   const [apiError, setApiError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -45,23 +46,21 @@ export default function ForgotPasswordPage() {
 
     const trimmedEmail = email.trim()
 
-    if (import.meta.env.VITE_ENABLE_AUTH_API === 'true') {
-      setIsSubmitting(true)
-      try {
-        await requestPasswordReset(trimmedEmail)
-        setSubmittedEmail(trimmedEmail)
-      } catch (err) {
-        setApiError(
-          err?.message || 'Unable to process password reset request right now.',
-        )
-      } finally {
-        setIsSubmitting(false)
-      }
-      return
+    setIsSubmitting(true)
+    try {
+      const response = await requestPasswordReset(trimmedEmail)
+      setConfirmationMessage(
+        response?.message ||
+          'If an account with that email address exists, we have sent a password reset link.',
+      )
+      setSubmittedEmail(trimmedEmail)
+    } catch (err) {
+      setApiError(
+        err?.message || 'Unable to process password reset request right now.',
+      )
+    } finally {
+      setIsSubmitting(false)
     }
-
-    // Frontend demo state only (no actual email sent until backend API is enabled)
-    setSubmittedEmail(trimmedEmail)
   }
 
   return (
@@ -102,8 +101,8 @@ export default function ForgotPasswordPage() {
           {submittedEmail ? (
             <div className="space-y-5 text-center animate-fade-up">
               <div className="flex justify-center">
-                <Badge variant="warning" size="sm">
-                  Frontend Demo Confirmation
+                <Badge variant="success" size="sm">
+                  Recovery Request Received
                 </Badge>
               </div>
 
@@ -113,14 +112,10 @@ export default function ForgotPasswordPage() {
 
               <div className="space-y-2">
                 <h1 className="font-display-hand text-3xl font-bold text-brand-forest">
-                  Check Your Inbox (Demo)
+                  Check Your Inbox
                 </h1>
                 <p className="text-sm leading-6 text-brand-muted sm:text-base">
-                  This is a <strong className="text-brand-text">frontend demo preview</strong>—no actual email was sent to{' '}
-                  <span className="font-semibold text-brand-forest break-all">
-                    {submittedEmail}
-                  </span>
-                  . Once connected to the backend mail service, reset instructions will be delivered there.
+                  {confirmationMessage}
                 </p>
               </div>
 

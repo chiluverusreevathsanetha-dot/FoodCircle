@@ -1,63 +1,67 @@
 /**
- * Validates receiver organization food requirements form fields.
+ * Validates receiver food requirements consistently with FoodCircle backend rules
+ * (`POST /api/v1/requirements` and `PATCH /api/v1/requirements/me`).
  */
 export function validateReceiverRequirements(form) {
   const errors = {}
 
-  if (!form.organizationName.trim()) {
-    errors.organizationName = 'Organization name is required.'
+  const count = Number(form.beneficiaryCount)
+  if (
+    !form.beneficiaryCount ||
+    Number.isNaN(count) ||
+    !Number.isInteger(count) ||
+    count < 1
+  ) {
+    errors.beneficiaryCount =
+      'Beneficiary count must be a positive whole number of at least 1.'
   }
 
-  if (!form.organizationType) {
-    errors.organizationType = 'Please select an organization type.'
-  }
-
-  const people = Number(form.peopleServed)
-  if (!form.peopleServed || Number.isNaN(people) || people <= 0) {
-    errors.peopleServed = 'Enter a valid number of people served (greater than 0).'
-  }
-
-  if (!form.organizationLocation.trim()) {
-    errors.organizationLocation = 'Organization location is required.'
-  }
-
-  if (!form.foodPreferences || form.foodPreferences.length === 0) {
-    errors.foodPreferences = 'Select at least one preferred food category.'
-  }
-
-  if (!form.dietaryPreferences || form.dietaryPreferences.length === 0) {
-    errors.dietaryPreferences = 'Select at least one dietary requirement option.'
-  }
-
-  const minQty = Number(form.minQuantity)
-  const prefQty = Number(form.preferredQuantity)
-
-  if (!form.minQuantity || Number.isNaN(minQty) || minQty <= 0) {
-    errors.minQuantity = 'Minimum quantity must be greater than 0.'
-  }
-
-  if (!form.preferredQuantity || Number.isNaN(prefQty) || prefQty <= 0) {
-    errors.preferredQuantity = 'Preferred quantity must be greater than 0.'
-  } else if (!Number.isNaN(minQty) && prefQty < minQty) {
-    errors.preferredQuantity =
-      'Preferred quantity must be at least equal to the minimum quantity.'
+  const expectedQty = Number(form.expectedQuantity)
+  if (
+    !form.expectedQuantity ||
+    Number.isNaN(expectedQty) ||
+    expectedQty <= 0
+  ) {
+    errors.expectedQuantity =
+      'Expected quantity must be a positive number greater than 0.'
   }
 
   if (!form.quantityUnit) {
     errors.quantityUnit = 'Please select a quantity unit.'
   }
 
-  if (!form.maxDistanceKm) {
-    errors.maxDistanceKm = 'Please choose a maximum preferred distance.'
+  const maxDist = Number(form.maxDistanceKm)
+  if (
+    !form.maxDistanceKm ||
+    Number.isNaN(maxDist) ||
+    maxDist <= 0 ||
+    maxDist > 100
+  ) {
+    errors.maxDistanceKm =
+      'Maximum matching distance must be between 1 and 100 km.'
   }
 
-  if (!form.preferredPickupTime.trim()) {
-    errors.preferredPickupTime = 'Please specify a preferred pickup time window.'
+  const slots = String(form.preferredPickupTimesText || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  if (slots.length > 10) {
+    errors.preferredPickupTimesText =
+      'Specify at most 10 preferred pickup time windows.'
+  } else if (slots.some((slot) => slot.length > 100)) {
+    errors.preferredPickupTimesText =
+      'Each preferred pickup window must be 100 characters or less.'
   }
 
-  if (!form.transportationCapability) {
+  if (
+    !['collect', 'delivery', 'either'].includes(form.transportationCapability)
+  ) {
     errors.transportationCapability =
-      'Please choose your organization’s transportation capability.'
+      'Please choose your organization’s transportation arrangement.'
+  }
+
+  if (form.additionalNotes && form.additionalNotes.trim().length > 1000) {
+    errors.additionalNotes = 'Additional notes cannot exceed 1000 characters.'
   }
 
   return errors

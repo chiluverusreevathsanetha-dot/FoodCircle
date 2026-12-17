@@ -34,7 +34,7 @@ export const INITIAL_RECEIVER_PROFILE = {
   organizationName: INITIAL_RECEIVER_REQUIREMENTS.organizationName,
   organizationType: INITIAL_RECEIVER_REQUIREMENTS.organizationType,
   contactPersonName: 'Meera Nair (Demo)',
-  email: 'receiver-demo@sharebite.example',
+  email: 'receiver-demo@foodcircle.example',
   phone: '+91 98111 00000',
   peopleServed: INITIAL_RECEIVER_REQUIREMENTS.peopleServed,
   organizationDescription:

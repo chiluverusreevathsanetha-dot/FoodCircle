@@ -73,7 +73,7 @@ function SettingToggleCard({ checked, onChange, label, description }) {
 }
 
 /**
- * ShareBite Admin Settings page inside the existing Admin Dashboard Layout.
+ * FoodCircle Admin Settings page inside the existing Admin Dashboard Layout.
  */
 export default function AdminSettingsPage() {
   const navigate = useNavigate()
@@ -710,7 +710,7 @@ export default function AdminSettingsPage() {
             <div>
               <p className="text-sm font-bold text-red-800">Administrator Logout</p>
               <p className="text-xs text-red-700/90">
-                Sign out of the current ShareBite admin preview session.
+                Sign out of the current FoodCircle admin preview session.
               </p>
             </div>
             <Button
@@ -954,7 +954,7 @@ export default function AdminSettingsPage() {
         isOpen={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}
         title="Confirm Logout"
-        description="Are you sure you want to log out of your ShareBite admin session?"
+        description="Are you sure you want to log out of your FoodCircle admin session?"
         size="sm"
         footer={
           <>

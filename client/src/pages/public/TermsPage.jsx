@@ -13,7 +13,7 @@ const TERMS_SECTIONS = [
   {
     title: '1. Strictly Free Food Redistribution',
     icon: CheckCircle2,
-    body: 'ShareBite is exclusively a free community food rescue network. Donors must never attach prices, fees, minimum orders, or payment requirements to surplus food listings, and no party may commercialize or resell donated items.',
+    body: 'FoodCircle is exclusively a free community food rescue network. Donors must never attach prices, fees, minimum orders, or payment requirements to surplus food listings, and no party may commercialize or resell donated items.',
   },
   {
     title: '2. Food Safety & Honest Listing Standards',
@@ -38,7 +38,7 @@ const TERMS_SECTIONS = [
 ]
 
 /**
- * Community Guidelines and Terms of Service page for ShareBite.
+ * Community Guidelines and Terms of Service page for FoodCircle.
  */
 export default function TermsPage() {
   const navigate = useNavigate()
@@ -59,7 +59,7 @@ export default function TermsPage() {
             Community Guidelines &amp; Terms
           </h1>
           <p className="text-sm leading-6 text-brand-muted sm:text-base">
-            Shared commitments for food donors, receiving organizations, and volunteers participating in the ShareBite network.
+            Shared commitments for food donors, receiving organizations, and volunteers participating in the FoodCircle network.
           </p>
         </div>
 
@@ -87,7 +87,7 @@ export default function TermsPage() {
         <Card className="flex flex-col gap-4 bg-brand-sage/45 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
             <p className="text-base font-bold text-brand-forest">
-              Ready to join the ShareBite community?
+              Ready to join the FoodCircle community?
             </p>
             <p className="text-xs text-brand-muted sm:text-sm">
               Register as a Donor or Receiving Organization, or inspect how location data stays protected.

@@ -1,132 +1,204 @@
 import { useState } from 'react'
 import { AlertTriangle, CheckCircle2, Package, ShieldCheck } from 'lucide-react'
-import { Badge, Button, Modal, Select, Textarea } from '../common'
-import { PICKUP_ISSUE_TYPE_OPTIONS } from '../../data/receiverPickupsData.js'
+import { Badge, Button, Input, Modal, Textarea } from '../common'
+import { formatUnitLabel } from '../../services'
 
-const ACTION_TITLES = {
-  'confirm-schedule': 'Confirm Pickup Schedule',
-  'acknowledge-ready': 'Acknowledge Ready for Pickup',
-  'confirm-collection': 'Confirm Food Collection',
-  'report-issue': 'Report a Pickup Issue',
+function toDateTimeLocalValue(date) {
+  if (!(date instanceof Date) || Number.isNaN(date.getTime())) return ''
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+const ACTION_CONFIG = {
+  in_progress: {
+    title: 'Mark Collection In Progress',
+    description: 'Notify the donor that pickup/transit is underway.',
+    buttonLabel: 'Mark In Progress',
+    variant: 'primary',
+  },
+  picked_up: {
+    title: 'Mark Food Picked Up',
+    description: 'Record physical collection from the donor location.',
+    buttonLabel: 'Confirm Picked Up',
+    variant: 'primary',
+  },
+  handover: {
+    title: 'Confirm Food Collection Handover',
+    description:
+      'Records receiver confirmation. Handover completes once both receiver and donor confirm independently.',
+    buttonLabel: 'Confirm Collection',
+    variant: 'primary',
+  },
+  failed: {
+    title: 'Report Failed Pickup',
+    description: 'Explain the issue that prevented successful food collection.',
+    buttonLabel: 'Report Failed Pickup',
+    variant: 'danger',
+  },
+  cancel: {
+    title: 'Cancel Pickup Schedule?',
+    description: 'Cancels the active pickup event.',
+    buttonLabel: 'Confirm Cancellation',
+    variant: 'danger',
+  },
 }
 
 /**
- * Confirmation modal for receiver pickup actions, physical receipt verification, and issue reporting.
+ * Confirmation modal for receiver pickup status updates and receiver handover confirmation.
  */
 export default function ReceiverPickupActionModal({
   pickup,
   actionType,
   isOpen,
+  isSubmitting = false,
+  serverError = '',
+  handoverResult = null,
   onClose,
   onConfirm,
-  onSwitchToIssue,
+  onSwitchToFailed,
 }) {
   const [physicalReceiptChecked, setPhysicalReceiptChecked] = useState(false)
-  const [issueType, setIssueType] = useState('Pickup delayed')
+  const [actualPickupLocal, setActualPickupLocal] = useState(() =>
+    toDateTimeLocalValue(new Date()),
+  )
   const [note, setNote] = useState('')
-  const [error, setError] = useState('')
-  const [collectionDemoDone, setCollectionDemoDone] = useState(false)
-  const [issueDemoDone, setIssueDemoDone] = useState(false)
+  const [validationError, setValidationError] = useState('')
 
   if (!pickup || !actionType) return null
 
-  const isCollection = actionType === 'confirm-collection'
-  const isIssue = actionType === 'report-issue'
-  const isCancelled = pickup.status === 'Cancelled'
-  const isCompleted = pickup.status === 'Completed'
+  const donation = pickup.donation || {}
+  const request = pickup.request || {}
+  const donor = pickup.donor || {}
+  const confirmation = pickup.handoverConfirmation || {}
+  const unitLabel = formatUnitLabel(donation.unit)
+  const config = ACTION_CONFIG[actionType] || ACTION_CONFIG.in_progress
 
-  // Guard: never allow cancelled or completed pickups to be marked completed
-  const blocked = isCollection && (isCancelled || isCompleted)
+  const isHandover = actionType === 'handover'
+  const isPickedUp = actionType === 'picked_up'
+  const isFailed = actionType === 'failed'
+  const isCancel = actionType === 'cancel'
+
+  const isTerminal = ['handed_over', 'cancelled', 'failed'].includes(
+    pickup.status,
+  )
+  const alreadyReceiverConfirmed = Boolean(confirmation.receiverConfirmed)
+  const blocked =
+    isTerminal ||
+    (isHandover && alreadyReceiverConfirmed) ||
+    (isCancel && pickup.status === 'picked_up')
 
   const handleSubmit = (event) => {
     event.preventDefault()
+    if (isSubmitting || blocked) return
 
-    if (blocked) {
-      setError('Cancelled or already completed pickups cannot be marked completed.')
+    if (isHandover && !physicalReceiptChecked) {
+      setValidationError(
+        'Please confirm that your organization physically received the food.',
+      )
       return
     }
 
-    if (isCollection && !physicalReceiptChecked) {
-      setError('Please confirm that your organization physically received the food.')
+    if ((isFailed || isCancel) && !note.trim()) {
+      setValidationError(
+        isFailed
+          ? 'Please briefly describe the pickup issue.'
+          : 'Please provide a brief cancellation reason.',
+      )
       return
     }
 
-    if (isIssue && !note.trim()) {
-      setError('Please briefly describe the pickup issue.')
-      return
+    let actualPickupIso = ''
+    if (isPickedUp && actualPickupLocal) {
+      const actualDate = new Date(actualPickupLocal)
+      if (Number.isNaN(actualDate.getTime())) {
+        setValidationError('Enter a valid actual pickup date and time.')
+        return
+      }
+      const scheduledMs = Date.parse(pickup.scheduledPickupTime || '')
+      if (
+        Number.isFinite(scheduledMs) &&
+        actualDate.getTime() < scheduledMs &&
+        !note.trim() &&
+        !pickup.notes &&
+        !pickup.transportNotes
+      ) {
+        setValidationError(
+          'Actual pickup is earlier than the scheduled time — please explain in Notes.',
+        )
+        return
+      }
+      actualPickupIso = actualDate.toISOString()
     }
 
+    setValidationError('')
     onConfirm(pickup, actionType, {
-      issueType: isIssue ? issueType : undefined,
-      note: note.trim(),
+      notes: note.trim(),
+      ...(actualPickupIso ? { actualPickupTime: actualPickupIso } : {}),
     })
-
-    if (isCollection) {
-      setCollectionDemoDone(true)
-    } else if (isIssue) {
-      setIssueDemoDone(true)
-    } else {
-      onClose()
-    }
   }
+
+  const displayError = validationError || serverError
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={isSubmitting ? () => {} : onClose}
       title={
-        collectionDemoDone
-          ? 'Collection Confirmed (Demo)'
-          : issueDemoDone
-            ? 'Issue Report Recorded (Demo)'
-            : ACTION_TITLES[actionType] || 'Confirm Action'
+        handoverResult
+          ? handoverResult.completed
+            ? 'Two-Party Handover Completed'
+            : 'Receiver Confirmation Saved'
+          : config.title
       }
-      description="Frontend demo interaction — no real food collection or backend update has occurred."
+      description={handoverResult ? 'Synced with server.' : config.description}
       size="md"
       footer={
-        collectionDemoDone || issueDemoDone ? (
+        handoverResult ? (
           <Button variant="primary" onClick={onClose}>
             Done
           </Button>
         ) : (
           <>
-            <Button variant="outline" onClick={onClose}>
+            <Button variant="outline" disabled={isSubmitting} onClick={onClose}>
               Cancel
             </Button>
-            {isCollection && onSwitchToIssue && (
+            {isHandover && onSwitchToFailed && (
               <Button
                 type="button"
                 variant="outline"
+                disabled={isSubmitting}
                 onClick={() => {
-                  setError('')
-                  onSwitchToIssue()
+                  setValidationError('')
+                  onSwitchToFailed()
                 }}
                 className="border-red-200 text-red-700 hover:bg-red-50"
               >
-                Report Problem Instead
+                Report Issue Instead
               </Button>
             )}
             <Button
               type="submit"
               form="receiver-pickup-action-form"
-              variant={isIssue ? 'danger' : 'primary'}
+              variant={config.variant}
               disabled={blocked}
+              isLoading={isSubmitting}
             >
-              {isCollection
-                ? 'Confirm Collection'
-                : isIssue
-                  ? 'Submit Issue Report'
-                  : 'Confirm'}
+              {config.buttonLabel}
             </Button>
           </>
         )
       }
     >
-      {collectionDemoDone ? (
+      {handoverResult ? (
         <div className="space-y-4 py-2 text-center animate-fade-up">
           <div className="flex justify-center">
-            <Badge variant="warning" size="sm">
-              Demo Success State
+            <Badge
+              variant={handoverResult.completed ? 'success' : 'warning'}
+              size="sm"
+            >
+              {handoverResult.completed
+                ? 'Both Parties Confirmed'
+                : 'Awaiting Donor Confirmation'}
             </Badge>
           </div>
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-sage text-brand-forest">
@@ -134,31 +206,12 @@ export default function ReceiverPickupActionModal({
           </div>
           <div className="space-y-1.5">
             <h3 className="text-lg font-bold text-brand-forest">
-              Demo Collection Recorded
+              {handoverResult.completed
+                ? 'Handover Marked Complete'
+                : 'Receiver Confirmation Recorded'}
             </h3>
             <p className="text-sm leading-6 text-brand-muted">
-              <strong>{pickup.donationName}</strong> ({pickup.allocatedQuantity}{' '}
-              {pickup.quantityUnit}) was marked <strong>Completed</strong> in this frontend demo. No real food collection occurred on a backend server.
-            </p>
-          </div>
-        </div>
-      ) : issueDemoDone ? (
-        <div className="space-y-4 py-2 text-center animate-fade-up">
-          <div className="flex justify-center">
-            <Badge variant="warning" size="sm">
-              Demo Issue Recorded
-            </Badge>
-          </div>
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-brand-yellow text-brand-forest">
-            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div className="space-y-1.5">
-            <h3 className="text-lg font-bold text-brand-forest">
-              Issue Logged in Demo State
-            </h3>
-            <p className="text-sm leading-6 text-brand-muted">
-              Your report (<strong>{issueType}</strong>) for{' '}
-              <strong>{pickup.donationName}</strong> was noted in this frontend preview only.
+              {handoverResult.message}
             </p>
           </div>
         </div>
@@ -171,36 +224,54 @@ export default function ReceiverPickupActionModal({
         >
           <div
             className={`flex items-start gap-3 rounded-2xl border p-3.5 text-xs sm:text-sm ${
-              isIssue
+              isFailed || isCancel
                 ? 'border-red-200 bg-red-50 text-red-800'
                 : 'border-brand-primary/25 bg-brand-sage/60 text-brand-forest'
             }`}
           >
-            {isIssue ? (
+            {isFailed || isCancel ? (
               <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
             ) : (
               <Package className="mt-0.5 h-5 w-5 shrink-0 text-brand-primary" aria-hidden="true" />
             )}
             <div className="space-y-1">
-              <p className="font-semibold">{pickup.donationName}</p>
+              <p className="font-semibold">
+                {donation.foodName || 'Food Donation'}
+              </p>
               <p className="text-xs opacity-90">
                 Allocated:{' '}
                 <strong>
-                  {pickup.allocatedQuantity} {pickup.quantityUnit}
+                  {request.approvedQuantity ?? 0} {unitLabel}
                 </strong>{' '}
-                · Donor: <strong>{pickup.donorName}</strong>
+                · Donor:{' '}
+                <strong>
+                  {donor.organizationName || donor.fullName || 'Community Donor'}
+                </strong>
               </p>
             </div>
           </div>
 
-          {isCollection && !blocked && (
-            <label className="flex items-start gap-3 rounded-2xl border border-brand-border bg-brand-cream/70 p-3.5 text-xs sm:text-sm text-brand-text cursor-pointer">
+          {isPickedUp && (
+            <Input
+              label="Actual Pickup Time"
+              type="datetime-local"
+              value={actualPickupLocal}
+              onChange={(event) => {
+                setActualPickupLocal(event.target.value)
+                if (validationError) setValidationError('')
+              }}
+              hint="If earlier than scheduled time, please explain briefly below."
+            />
+          )}
+
+          {isHandover && !blocked && (
+            <label className="flex items-start gap-3 rounded-2xl border border-brand-border bg-brand-cream/70 p-3.5 text-xs text-brand-text sm:text-sm cursor-pointer">
               <input
                 type="checkbox"
                 checked={physicalReceiptChecked}
                 onChange={(event) => {
                   setPhysicalReceiptChecked(event.target.checked)
-                  if (error) setError('')
+                  if (validationError) setValidationError('')
                 }}
                 className="mt-0.5 h-4 w-4 rounded border-brand-border text-brand-primary focus:ring-brand-secondary accent-[#15803D]"
               />
@@ -209,42 +280,41 @@ export default function ReceiverPickupActionModal({
                 <span>
                   I confirm our organization physically received{' '}
                   <strong>
-                    {pickup.allocatedQuantity} {pickup.quantityUnit}
+                    {request.approvedQuantity ?? 0} {unitLabel}
                   </strong>{' '}
-                  of <strong>{pickup.donationName}</strong>.
+                  of <strong>{donation.foodName || 'this donation'}</strong>. Handover completes once both receiver and donor confirm.
                 </span>
               </span>
             </label>
           )}
 
-          {isIssue && (
-            <Select
-              label="Issue Category"
-              value={issueType}
-              onChange={(event) => setIssueType(event.target.value)}
-              options={PICKUP_ISSUE_TYPE_OPTIONS}
-            />
-          )}
-
           <Textarea
-            label={isIssue ? 'Describe the Pickup Issue' : 'Collection Note (Optional)'}
-            required={isIssue}
+            label={
+              isFailed || isCancel
+                ? 'Reason / Issue Details (Required)'
+                : isHandover
+                  ? 'Handover Note (Optional)'
+                  : 'Collection Note (Optional)'
+            }
+            required={isFailed || isCancel}
             rows={3}
             placeholder={
-              isIssue
-                ? 'Describe what happened during pickup or handover...'
-                : 'Optional note for pickup coordination...'
+              isFailed
+                ? 'Describe what happened during pickup or collection...'
+                : isCancel
+                  ? 'Explain why your organization needs to cancel this pickup...'
+                  : 'Optional note for pickup coordination...'
             }
             value={note}
             onChange={(event) => {
               setNote(event.target.value)
-              if (error) setError('')
+              if (validationError) setValidationError('')
             }}
           />
 
-          {error && (
+          {displayError && (
             <p className="text-xs font-medium text-red-600" role="alert">
-              {error}
+              {displayError}
             </p>
           )}
         </form>

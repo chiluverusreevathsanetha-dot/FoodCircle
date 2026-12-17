@@ -1,7 +1,7 @@
 import { Card } from '../common'
 
 /**
- * Reusable metric summary card for ShareBite Admin dashboard views.
+ * Reusable metric summary card for FoodCircle Admin dashboard views.
  */
 export default function AdminSummaryCard({
   icon: Icon,

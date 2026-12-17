@@ -1,34 +1,23 @@
 import { useCallback, useMemo, useState } from 'react'
 import { SavedDonationsContext } from './savedDonationsContext.js'
 
-const INITIAL_DEMO_SAVED_IDS = ['find-501', 'find-507']
+const SAVED_DONATIONS_UNSUPPORTED_MESSAGE =
+  'Saved Donations persistence is not available yet because the backend does not provide a saved-donations endpoint.'
 
 /**
- * Local demo state provider keeping saved food donations synchronized across receiver pages.
+ * Provides receiver bookmark context without fake localStorage or demo persistence.
  */
 export default function SavedDonationsProvider({ children }) {
-  const [savedIds, setSavedIds] = useState(INITIAL_DEMO_SAVED_IDS)
+  const [savedIds] = useState([])
 
-  const toggleSaveDonation = useCallback(
-    (donationId) => {
-      const willAdd = !savedIds.includes(donationId)
-      setSavedIds((prev) =>
-        prev.includes(donationId)
-          ? prev.filter((id) => id !== donationId)
-          : [...prev, donationId],
-      )
-      return willAdd
-    },
-    [savedIds],
-  )
-
-  const removeSavedDonation = useCallback((donationId) => {
-    setSavedIds((prev) => prev.filter((id) => id !== donationId))
-  }, [])
+  const toggleSaveDonation = useCallback(() => false, [])
+  const removeSavedDonation = useCallback(() => false, [])
 
   const value = useMemo(
     () => ({
       savedIds,
+      isSupported: false,
+      supportMessage: SAVED_DONATIONS_UNSUPPORTED_MESSAGE,
       toggleSaveDonation,
       removeSavedDonation,
     }),

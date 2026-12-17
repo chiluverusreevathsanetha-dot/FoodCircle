@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowRight,
@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 import ctaCommunityImg from '../../assets/cta-community-table.jpg'
 import { Badge, Button, Input } from '../../components/common'
-import { loginUser } from '../../services'
+import { useAuth } from '../../context'
 
 const ACCOUNT_TYPES = [
   {
@@ -34,11 +34,19 @@ const ACCOUNT_TYPES = [
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Split-screen ShareBite login page with frontend validation and backend-ready auth submission.
+ * Split-screen FoodCircle login page with frontend validation and backend-ready auth submission.
  */
 export default function LoginPage() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
+  const {
+    user,
+    isAuthenticated,
+    login,
+    sessionNotice,
+    clearSessionNotice,
+  } = useAuth()
   const initialRole =
     searchParams.get('role') === 'receiver' ? 'receiver' : 'donor'
 
@@ -50,6 +58,13 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({})
   const [submitState, setSubmitState] = useState({ type: null, message: '' })
   const [isSubmitting, setIsSubmitting] = useState(false)
+
+  useEffect(() => {
+    if (isAuthenticated && user?.role) {
+      const targetPath = `/${user.role}/dashboard`
+      navigate(targetPath, { replace: true })
+    }
+  }, [isAuthenticated, user, navigate])
 
   const validateForm = () => {
     const nextErrors = {}
@@ -67,8 +82,8 @@ export default function LoginPage() {
 
     if (!password) {
       nextErrors.password = 'Password is required.'
-    } else if (password.length < 6) {
-      nextErrors.password = 'Password must be at least 6 characters.'
+    } else if (password.length < 8) {
+      nextErrors.password = 'Password must be at least 8 characters.'
     }
 
     setErrors(nextErrors)
@@ -78,25 +93,15 @@ export default function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     setSubmitState({ type: null, message: '' })
+    clearSessionNotice()
 
     if (!validateForm()) return
 
-    if (import.meta.env.VITE_ENABLE_AUTH_API !== 'true') {
-      setPassword('')
-      setSubmitState({
-        type: 'error',
-        message:
-          'Frontend demo validation passed. Backend authentication API is not connected yet, so no real sign-in session was created.',
-      })
-      return
-    }
-
     setIsSubmitting(true)
     try {
-      const response = await loginUser({
+      const response = await login({
         email,
         password,
-        role: accountType,
         rememberMe,
       })
 
@@ -105,18 +110,24 @@ export default function LoginPage() {
         type: 'success',
         message: 'Signed in successfully.',
       })
-      const targetRole = response?.user?.role || accountType
-      navigate(`/${targetRole}/dashboard`)
-    } catch (error) {
-      const isNetworkFailure =
-        error instanceof TypeError ||
-        error?.message?.toLowerCase().includes('failed to fetch')
 
+      const serverRole = response?.user?.role
+      const fallbackPath = serverRole ? `/${serverRole}/dashboard` : '/'
+      const requestedPath = location.state?.from?.pathname
+      const canReturnToRequested =
+        requestedPath &&
+        serverRole &&
+        requestedPath.startsWith(`/${serverRole}/`)
+
+      navigate(canReturnToRequested ? requestedPath : fallbackPath, {
+        replace: true,
+      })
+    } catch (error) {
+      setPassword('')
       setSubmitState({
         type: 'error',
-        message: isNetworkFailure
-          ? 'Backend authentication server is not connected yet. Your form inputs passed validation and are ready for API integration.'
-          : error?.message || 'Unable to sign in right now. Please try again.',
+        message:
+          error?.message || 'Unable to sign in right now. Please try again.',
       })
     } finally {
       setIsSubmitting(false)
@@ -140,7 +151,7 @@ export default function LoginPage() {
           <div className="p-6 sm:p-10 lg:col-span-6 lg:p-12">
             <div className="space-y-2.5">
               <Badge variant="primary" dot icon={<Leaf className="h-3.5 w-3.5" />}>
-                ShareBite Member Access
+                FoodCircle Member Access
               </Badge>
 
               <h1 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-4xl">
@@ -148,7 +159,7 @@ export default function LoginPage() {
               </h1>
 
               <p className="text-sm text-brand-muted sm:text-base">
-                Continue making a difference with ShareBite.
+                Continue making a difference with FoodCircle.
               </p>
             </div>
 
@@ -279,8 +290,8 @@ export default function LoginPage() {
                 </Link>
               </div>
 
-              {/* Honest Submission / Backend Status Feedback */}
-              {submitState.message && (
+              {/* Submission / Session Status Feedback */}
+              {(submitState.message || sessionNotice) && (
                 <div
                   role="alert"
                   className={`flex items-start gap-2.5 rounded-2xl border px-4 py-3 text-xs sm:text-sm ${
@@ -290,7 +301,7 @@ export default function LoginPage() {
                   }`}
                 >
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{submitState.message}</span>
+                  <span>{submitState.message || sessionNotice}</span>
                 </div>
               )}
 
@@ -322,7 +333,7 @@ export default function LoginPage() {
             <div className="relative z-10 space-y-3">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/12 px-3 py-1 text-xs font-semibold text-brand-yellow ring-1 ring-white/20">
                 <Heart className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Connect. Share. Nourish.</span>
+                <span>Rescue Food. Share Hope. Build a Better Circle.</span>
               </span>
               <h2 className="font-display-hand text-2xl font-bold leading-snug sm:text-3xl">
                 Every shared meal brings neighbors closer together.

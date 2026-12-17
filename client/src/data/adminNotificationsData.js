@@ -31,7 +31,7 @@ export const ANNOUNCEMENT_AUDIENCE_OPTIONS = [
 ]
 
 /**
- * Sample administrative notifications for ShareBite Admin Notifications Management preview.
+ * Sample administrative notifications for FoodCircle Admin Notifications Management preview.
  * Intentionally excludes private user details (phone numbers, personal emails, street addresses).
  */
 export const DEMO_ADMIN_NOTIFICATIONS = [

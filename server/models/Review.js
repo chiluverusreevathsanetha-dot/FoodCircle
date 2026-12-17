@@ -3,24 +3,28 @@ const Request = require('./Request')
 const User = require('./User')
 
 const REVIEW_TYPES = ['donor_to_receiver', 'receiver_to_donor']
+const REVIEW_MODERATION_STATUSES = ['visible', 'hidden', 'removed']
 
 const reviewSchema = new mongoose.Schema(
   {
-    // 1. References
+    // 1. References (immutable after creation so review history cannot be reassigned)
     request: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Request',
       required: [true, 'Request reference is required.'],
+      immutable: true,
     },
     reviewer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Reviewer user reference is required.'],
+      immutable: true,
     },
     reviewee: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
       required: [true, 'Reviewee user reference is required.'],
+      immutable: true,
       validate: {
         validator(value) {
           if (!value || !this.reviewer) return true
@@ -52,10 +56,38 @@ const reviewSchema = new mongoose.Schema(
       required: [true, 'Review type is required.'],
       lowercase: true,
       trim: true,
+      immutable: true,
       enum: {
         values: REVIEW_TYPES,
         message: 'Review type must be donor_to_receiver or receiver_to_donor.',
       },
+    },
+
+    // 3. Moderation & history preservation (reviews are soft-hidden/removed, never hard-deleted)
+    moderationStatus: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      enum: {
+        values: REVIEW_MODERATION_STATUSES,
+        message: 'Moderation status must be visible, hidden, or removed.',
+      },
+      default: 'visible',
+    },
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    moderatedAt: {
+      type: Date,
+      default: null,
+    },
+    moderationReason: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Moderation reason cannot exceed 500 characters.'],
+      default: '',
     },
   },
   {
@@ -66,7 +98,7 @@ const reviewSchema = new mongoose.Schema(
 // Compound unique index enforces one review per request per reviewer without duplicate field indexes.
 reviewSchema.index({ request: 1, reviewer: 1 }, { unique: true })
 reviewSchema.index({ reviewer: 1, createdAt: -1 })
-reviewSchema.index({ reviewee: 1, createdAt: -1 })
+reviewSchema.index({ reviewee: 1, moderationStatus: 1, createdAt: -1 })
 
 /**
  * Validates completed handover state, participant membership, and role alignment with reviewType.
@@ -213,3 +245,4 @@ const Review = mongoose.model('Review', reviewSchema)
 
 module.exports = Review
 module.exports.REVIEW_TYPES = REVIEW_TYPES
+module.exports.REVIEW_MODERATION_STATUSES = REVIEW_MODERATION_STATUSES

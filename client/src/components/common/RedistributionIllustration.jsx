@@ -1,5 +1,5 @@
 /**
- * Clean vector illustration showing ShareBite's end-to-end food rescue flow.
+ * Clean vector illustration showing FoodCircle's end-to-end food rescue flow.
  */
 export default function RedistributionIllustration({ className = '' }) {
   return (
@@ -8,7 +8,7 @@ export default function RedistributionIllustration({ className = '' }) {
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       role="img"
-      aria-label="Illustration of ShareBite connecting food donors to nearby community receivers through location matching and priority allocation"
+      aria-label="Illustration of FoodCircle connecting food donors to nearby community receivers through location matching and priority allocation"
       className={`w-full h-auto ${className}`.trim()}
     >
       <rect width="560" height="360" rx="24" fill="#FFFDF2" />

@@ -2,6 +2,7 @@ const express = require('express')
 const {
   createDonation,
   getMyDonations,
+  updateDonation,
   getNearbyDonations,
   getDonationById,
   cancelDonation,
@@ -25,6 +26,7 @@ router.get(
   getNearbyDonations,
 )
 router.get('/:id', optionalProtect, getDonationById)
+router.patch('/:id', protect, authorizeRoles('donor'), updateDonation)
 router.patch('/:id/cancel', protect, authorizeRoles('donor'), cancelDonation)
 
 module.exports = router

@@ -22,7 +22,7 @@ const SIZE_CLASSES = {
 }
 
 /**
- * Reusable status and category badge in ShareBite's green, cream, and sage palette.
+ * Reusable status and category badge in FoodCircle's green, cream, and sage palette.
  */
 export default function Badge({
   variant = 'primary',

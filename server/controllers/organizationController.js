@@ -1,6 +1,8 @@
 const mongoose = require('mongoose')
 const User = require('../models/User')
 const ApiError = require('../utils/ApiError')
+const { notifySafe } = require('../services/notificationService')
+const { recordAdminAuditLogSafe } = require('../services/auditLogService')
 
 const OBJECT_ID_PATTERN = /^[a-fA-F0-9]{24}$/
 const APPROVAL_STATUS_VALUES = new Set([
@@ -263,7 +265,7 @@ async function submitOrganization(req, res, next) {
     if (user.accountStatus === 'suspended') {
       throw new ApiError(
         403,
-        'Your account has been suspended. Please contact ShareBite support.',
+        'Your account has been suspended. Please contact FoodCircle support.',
       )
     }
 
@@ -435,59 +437,220 @@ async function getOrganizationByIdForAdmin(req, res, next) {
 }
 
 /**
- * PATCH /api/v1/admin/organizations/:id/approve
- * Approves a submitted receiver organization and activates the account only if email is verified.
+ * Shared transition engine for admin organization approval and rejection decisions.
  */
-async function approveOrganization(req, res, next) {
-  try {
-    const { id } = req.params
-    validateObjectIdParam(id)
+async function applyOrganizationDecision({
+  organizationId,
+  adminUser,
+  action,
+  reason = '',
+}) {
+  validateObjectIdParam(organizationId)
 
-    if (id === req.user.id) {
-      throw new ApiError(
-        403,
-        'Administrators cannot approve their own account or organization.',
-      )
+  if (organizationId === adminUser.id) {
+    throw new ApiError(
+      403,
+      `Administrators cannot ${action} their own account or organization.`,
+    )
+  }
+
+  let cleanReason = ''
+  if (action === 'reject') {
+    cleanReason = typeof reason === 'string' ? reason.trim() : ''
+    if (!cleanReason) {
+      throw new ApiError(400, 'A rejection reason is required.', [
+        { field: 'reason', message: 'A rejection reason is required.' },
+      ])
     }
-
-    const organization = await User.findById(id)
-      .select('-password -__v -tokenVersion')
-
-    if (!organization || organization.role !== 'receiver') {
-      throw new ApiError(404, 'Receiver organization not found.')
+    if (cleanReason.length > 500) {
+      throw new ApiError(400, 'Rejection reason cannot exceed 500 characters.', [
+        {
+          field: 'reason',
+          message: 'Rejection reason cannot exceed 500 characters.',
+        },
+      ])
     }
+  } else if (typeof reason === 'string' && reason.trim()) {
+    cleanReason = reason.trim().slice(0, 500)
+  }
 
+  const organization = await User.findById(organizationId).select(
+    '-password -__v',
+  )
+
+  if (!organization || organization.role !== 'receiver') {
+    throw new ApiError(404, 'Receiver organization not found.')
+  }
+
+  if (organization.organizationApprovalStatus === 'not_submitted') {
+    throw new ApiError(
+      400,
+      'Organization details have not been submitted for review yet.',
+    )
+  }
+
+  const previousApprovalStatus = organization.organizationApprovalStatus
+  const previousAccountStatus = organization.accountStatus
+
+  if (action === 'approve') {
     if (organization.accountStatus === 'suspended') {
       throw new ApiError(400, 'Suspended organization accounts cannot be approved.')
     }
-
-    if (organization.organizationApprovalStatus === 'not_submitted') {
+    if (previousApprovalStatus === 'approved') {
+      throw new ApiError(400, 'Organization is already approved.')
+    }
+    if (!['pending', 'rejected'].includes(previousApprovalStatus)) {
       throw new ApiError(
         400,
-        'Organization details have not been submitted for review yet.',
+        `Cannot approve organization from status "${previousApprovalStatus}".`,
       )
     }
 
     organization.organizationApprovalStatus = 'approved'
-    organization.organizationReviewedBy = req.user._id
+    organization.organizationReviewedBy = adminUser._id
     organization.organizationReviewedAt = new Date()
     organization.organizationRejectionReason = ''
 
     if (organization.isEmailVerified) {
       organization.accountStatus = 'active'
+    } else {
+      organization.accountStatus = 'pending'
+    }
+  } else {
+    if (previousApprovalStatus === 'rejected') {
+      throw new ApiError(400, 'Organization application is already rejected.')
+    }
+    if (!['pending', 'approved'].includes(previousApprovalStatus)) {
+      throw new ApiError(
+        400,
+        `Cannot reject organization from status "${previousApprovalStatus}".`,
+      )
     }
 
-    await organization.save()
-    await organization.populate('organizationReviewedBy', 'fullName email')
+    organization.organizationApprovalStatus = 'rejected'
+    organization.organizationReviewedBy = adminUser._id
+    organization.organizationReviewedAt = new Date()
+    organization.organizationRejectionReason = cleanReason
 
-    const message = organization.isEmailVerified
-      ? 'Organization approved and account activated.'
-      : 'Organization approved. Account remains pending until email verification is completed.'
+    if (organization.accountStatus !== 'suspended') {
+      organization.accountStatus = 'pending'
+    }
+    organization.tokenVersion =
+      (Number.isInteger(organization.tokenVersion) ? organization.tokenVersion : 0) +
+      1
+  }
+
+  await organization.save()
+  await organization.populate('organizationReviewedBy', 'fullName email')
+
+  const orgDisplay = organization.organizationName || organization.fullName || 'Receiver Organization'
+  const notificationTitle =
+    action === 'approve'
+      ? 'Organization Application Approved'
+      : 'Organization Application Update'
+  const notificationMessage =
+    action === 'approve'
+      ? organization.isEmailVerified
+        ? `Your organization (${orgDisplay}) has been approved and your FoodCircle receiver account is now active.`
+        : `Your organization (${orgDisplay}) has been approved. Please complete email verification to activate full receiver access.`
+      : `Your organization application (${orgDisplay}) was not approved. Reason: ${cleanReason}`
+
+  await Promise.all([
+    notifySafe({
+      recipient: organization._id,
+      title: notificationTitle,
+      message: notificationMessage,
+      type: 'system_announcement',
+      eventKey: `org_decision:${organization._id}:${action}:${organization.organizationReviewedAt.getTime()}`,
+    }),
+    recordAdminAuditLogSafe({
+      adminId: adminUser._id,
+      actionType:
+        action === 'approve'
+          ? 'organization_approved'
+          : 'organization_rejected',
+      targetType: 'Organization',
+      targetId: organization._id,
+      targetSummary: `${orgDisplay} (${organization.organizationType || 'receiver'})`,
+      reason: cleanReason || 'Organization submission reviewed and approved.',
+      previousState: {
+        organizationApprovalStatus: previousApprovalStatus,
+        accountStatus: previousAccountStatus,
+      },
+      newState: {
+        organizationApprovalStatus: organization.organizationApprovalStatus,
+        accountStatus: organization.accountStatus,
+      },
+    }),
+  ])
+
+  const message =
+    action === 'approve'
+      ? organization.isEmailVerified
+        ? 'Organization approved and account activated.'
+        : 'Organization approved. Account remains pending until email verification is completed.'
+      : 'Organization application rejected.'
+
+  return {
+    message,
+    organization: formatSafeOrganization(organization),
+  }
+}
+
+/**
+ * PATCH /api/v1/admin/organizations/:id/decision
+ * Unified endpoint to approve or reject a submitted receiver organization.
+ */
+async function decideOrganization(req, res, next) {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {}
+    const rawAction =
+      body.action !== undefined ? body.action : body.decision
+    const normalizedAction =
+      typeof rawAction === 'string' ? rawAction.trim().toLowerCase() : ''
+
+    if (!['approve', 'reject'].includes(normalizedAction)) {
+      throw new ApiError(400, 'Action must be "approve" or "reject".', [
+        { field: 'action', message: 'Action must be "approve" or "reject".' },
+      ])
+    }
+
+    const rawReason =
+      body.reason !== undefined ? body.reason : body.rejectionReason
+
+    const result = await applyOrganizationDecision({
+      organizationId: req.params.id,
+      adminUser: req.user,
+      action: normalizedAction,
+      reason: rawReason,
+    })
 
     return res.status(200).json({
       success: true,
-      message,
-      organization: formatSafeOrganization(organization),
+      ...result,
+    })
+  } catch (error) {
+    return next(error)
+  }
+}
+
+/**
+ * PATCH /api/v1/admin/organizations/:id/approve
+ * Approves a submitted receiver organization and activates the account only if email is verified.
+ */
+async function approveOrganization(req, res, next) {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {}
+    const result = await applyOrganizationDecision({
+      organizationId: req.params.id,
+      adminUser: req.user,
+      action: 'approve',
+      reason: body.reason,
+    })
+
+    return res.status(200).json({
+      success: true,
+      ...result,
     })
   } catch (error) {
     return next(error)
@@ -500,64 +663,19 @@ async function approveOrganization(req, res, next) {
  */
 async function rejectOrganization(req, res, next) {
   try {
-    const { id } = req.params
-    validateObjectIdParam(id)
-
-    if (id === req.user.id) {
-      throw new ApiError(
-        403,
-        'Administrators cannot reject their own account or organization.',
-      )
-    }
-
     const body = req.body && typeof req.body === 'object' ? req.body : {}
-    const rawReason = body.reason !== undefined ? body.reason : body.rejectionReason
-    const cleanReason = typeof rawReason === 'string' ? rawReason.trim() : ''
-
-    if (!cleanReason) {
-      throw new ApiError(400, 'A rejection reason is required.', [
-        { field: 'reason', message: 'A rejection reason is required.' },
-      ])
-    }
-
-    if (cleanReason.length > 500) {
-      throw new ApiError(400, 'Rejection reason cannot exceed 500 characters.', [
-        { field: 'reason', message: 'Rejection reason cannot exceed 500 characters.' },
-      ])
-    }
-
-    const organization = await User.findById(id)
-      .select('-password -__v')
-
-    if (!organization || organization.role !== 'receiver') {
-      throw new ApiError(404, 'Receiver organization not found.')
-    }
-
-    if (organization.organizationApprovalStatus === 'not_submitted') {
-      throw new ApiError(
-        400,
-        'Organization details have not been submitted for review yet.',
-      )
-    }
-
-    organization.organizationApprovalStatus = 'rejected'
-    organization.organizationReviewedBy = req.user._id
-    organization.organizationReviewedAt = new Date()
-    organization.organizationRejectionReason = cleanReason
-
-    if (organization.accountStatus !== 'suspended') {
-      organization.accountStatus = 'pending'
-    }
-    organization.tokenVersion =
-      (Number.isInteger(organization.tokenVersion) ? organization.tokenVersion : 0) + 1
-
-    await organization.save()
-    await organization.populate('organizationReviewedBy', 'fullName email')
+    const rawReason =
+      body.reason !== undefined ? body.reason : body.rejectionReason
+    const result = await applyOrganizationDecision({
+      organizationId: req.params.id,
+      adminUser: req.user,
+      action: 'reject',
+      reason: rawReason,
+    })
 
     return res.status(200).json({
       success: true,
-      message: 'Organization application rejected.',
-      organization: formatSafeOrganization(organization),
+      ...result,
     })
   } catch (error) {
     return next(error)
@@ -568,6 +686,7 @@ module.exports = {
   submitOrganization,
   listOrganizationsForAdmin,
   getOrganizationByIdForAdmin,
+  decideOrganization,
   approveOrganization,
   rejectOrganization,
 }

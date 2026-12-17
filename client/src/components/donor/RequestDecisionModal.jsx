@@ -1,90 +1,133 @@
 import { useState } from 'react'
 import { AlertCircle, CheckCircle2, XCircle } from 'lucide-react'
 import { Button, Input, Modal, Textarea } from '../common'
+import { formatUnitLabel } from '../../services'
+import { formatDateTimeLabel } from '../../utils'
 
 /**
- * Confirmation modal for accepting (with partial/full quantity allocation) or rejecting a request.
+ * Confirmation modal for approving (full or split partial quantity) or rejecting a pending food request.
+ * Relies strictly on authoritative backend state via PATCH /api/v1/requests/:id/decision.
  */
 export default function RequestDecisionModal({
   request,
   mode,
-  remainingQuantity = 0,
+  liveDonation = null,
   isOpen,
+  isSubmitting = false,
+  serverError = '',
   onClose,
   onConfirmAccept,
   onConfirmReject,
 }) {
+  const [evaluatedAt] = useState(() => Date.now())
+  const donation = liveDonation || request?.donation || {}
+  const remainingQuantity =
+    typeof donation.remainingQuantity === 'number'
+      ? donation.remainingQuantity
+      : 0
   const maxAllocatable = request
     ? Math.max(0, Math.min(request.requestedQuantity, remainingQuantity))
     : 0
 
-  const [allocatedQty, setAllocatedQty] = useState(() =>
-    maxAllocatable > 0 ? String(maxAllocatable) : '',
-  )
+  const [customQty, setCustomQty] = useState(null)
+  const allocatedQty =
+    customQty !== null
+      ? customQty
+      : maxAllocatable > 0
+        ? String(maxAllocatable)
+        : ''
   const [note, setNote] = useState('')
-  const [error, setError] = useState('')
+  const [validationError, setValidationError] = useState('')
 
   if (!request || !mode) return null
 
+  const receiver = request.receiver || {}
+  const orgName = receiver.organizationName || 'Receiving Organization'
+  const unitLabel = formatUnitLabel(donation.unit)
+
   const isAccept = mode === 'accept'
+  const deadlineMs = Date.parse(donation.safetyDeadline || '')
+  const deadlinePassed =
+    !Number.isFinite(deadlineMs) || deadlineMs <= evaluatedAt
+  const pickupEndMs = Date.parse(donation.pickupEndTime || '')
+  const pickupEnded =
+    !Number.isFinite(pickupEndMs) || pickupEndMs <= evaluatedAt
+  const closedStatus = !['available', 'partially_reserved'].includes(
+    donation.status,
+  )
   const insufficientRemaining = remainingQuantity <= 0
+  const cannotApprove =
+    insufficientRemaining || closedStatus || deadlinePassed || pickupEnded
+
   const needsPartial =
     remainingQuantity > 0 && remainingQuantity < request.requestedQuantity
 
   const handleConfirm = (event) => {
     event.preventDefault()
-    if (request.status !== 'Pending') return
+    if (request.status !== 'pending' || isSubmitting) return
 
     if (!isAccept) {
       onConfirmReject(request, note.trim())
       return
     }
 
-    if (insufficientRemaining) {
-      setError('Insufficient remaining quantity available on this donation.')
+    if (cannotApprove) {
+      setValidationError(
+        'This donation is expired, closed, or has insufficient remaining quantity to approve.',
+      )
       return
     }
 
     const parsed = Number(allocatedQty)
-    if (!allocatedQty || Number.isNaN(parsed) || !Number.isInteger(parsed) || parsed < 1) {
-      setError('Please enter a valid whole number quantity of at least 1.')
-      return
-    }
-    if (parsed > remainingQuantity) {
-      setError(
-        `Cannot allocate more than the remaining available quantity (${remainingQuantity} ${request.quantityUnit}).`,
+    if (!allocatedQty || Number.isNaN(parsed) || parsed <= 0) {
+      setValidationError(
+        'Please enter a valid positive quantity greater than 0.',
       )
       return
     }
-    if (parsed > request.requestedQuantity) {
-      setError(
-        `Cannot allocate more than the requested quantity (${request.requestedQuantity} ${request.quantityUnit}).`,
+    if (parsed > remainingQuantity + 1e-9) {
+      setValidationError(
+        `Cannot allocate more than the remaining available quantity (${remainingQuantity} ${unitLabel}).`,
+      )
+      return
+    }
+    if (parsed > request.requestedQuantity + 1e-9) {
+      setValidationError(
+        `Cannot allocate more than the requested quantity (${request.requestedQuantity} ${unitLabel}).`,
       )
       return
     }
 
+    setValidationError('')
     onConfirmAccept(request, parsed, note.trim())
   }
+
+  const displayError = validationError || serverError
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={isSubmitting ? () => {} : onClose}
       title={isAccept ? 'Confirm Food Allocation' : 'Reject Food Request?'}
-      description="Demo confirmation only — no real reservation or backend update is created."
+      description={
+        isAccept
+          ? 'Approve full or split quantity. Inventory reservation happens atomically on the server.'
+          : 'Declining notifies the receiver organization cleanly without modifying donation inventory.'
+      }
       size="md"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={isSubmitting} onClick={onClose}>
             Cancel
           </Button>
           <Button
             type="submit"
             form="request-decision-form"
             variant={isAccept ? 'primary' : 'danger'}
-            disabled={isAccept && insufficientRemaining}
+            disabled={isAccept && cannotApprove}
+            isLoading={isSubmitting}
           >
-            {isAccept ? 'Confirm Acceptance' : 'Confirm Rejection'}
+            {isAccept ? 'Confirm Approval' : 'Confirm Rejection'}
           </Button>
         </>
       }
@@ -111,59 +154,71 @@ export default function RequestDecisionModal({
             <p>
               {isAccept ? (
                 <>
-                  Allocating from <strong>{request.donationName}</strong> to{' '}
-                  <strong>{request.organizationName}</strong>.
+                  Allocating from <strong>{donation.foodName}</strong> to{' '}
+                  <strong>{orgName}</strong>.
                 </>
               ) : (
                 <>
-                  Rejecting request from{' '}
-                  <strong>{request.organizationName}</strong> for{' '}
-                  <strong>{request.donationName}</strong>.
+                  Rejecting request from <strong>{orgName}</strong> for{' '}
+                  <strong>{donation.foodName}</strong>.
                 </>
               )}
             </p>
             {isAccept && (
               <p className="text-xs opacity-90">
-                Requested: <strong>{request.requestedQuantity} {request.quantityUnit}</strong> · Remaining available:{' '}
-                <strong>{remainingQuantity} {request.quantityUnit}</strong>
+                Requested:{' '}
+                <strong>
+                  {request.requestedQuantity} {unitLabel}
+                </strong>{' '}
+                · Live Remaining:{' '}
+                <strong>
+                  {remainingQuantity} {unitLabel}
+                </strong>{' '}
+                · Safety Deadline:{' '}
+                {formatDateTimeLabel(donation.safetyDeadline)}
               </p>
             )}
           </div>
         </div>
 
-        {isAccept && insufficientRemaining && (
+        {isAccept && cannotApprove && (
           <div
             role="alert"
             className="flex items-start gap-2.5 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs font-medium text-red-800"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" aria-hidden="true" />
             <span>
-              This donation has 0 {request.quantityUnit} remaining. Allocation cannot be confirmed.
+              {deadlinePassed
+                ? 'This donation has passed its food safety deadline and cannot be approved.'
+                : pickupEnded
+                  ? 'The pickup window for this donation has ended.'
+                  : closedStatus
+                    ? `Donation status is "${donation.status}" and is closed to approvals.`
+                    : `This donation has 0 ${unitLabel} remaining.`}
             </span>
           </div>
         )}
 
-        {isAccept && needsPartial && (
+        {isAccept && !cannotApprove && needsPartial && (
           <div className="rounded-2xl border border-brand-forest/15 bg-brand-yellow/65 px-3.5 py-2.5 text-xs font-medium text-brand-forest">
-            Remaining quantity ({remainingQuantity} {request.quantityUnit}) is less than the requested {request.requestedQuantity} {request.quantityUnit}. You can confirm a partial allocation up to {remainingQuantity} {request.quantityUnit}.
+            Remaining quantity ({remainingQuantity} {unitLabel}) is less than the requested {request.requestedQuantity} {unitLabel}. Confirming will create a split/partial allocation up to {remainingQuantity} {unitLabel}.
           </div>
         )}
 
-        {isAccept && !insufficientRemaining && (
+        {isAccept && !cannotApprove && (
           <Input
-            label={`Quantity to Allocate (${request.quantityUnit})`}
+            label={`Quantity to Allocate (${unitLabel})`}
             type="number"
-            min="1"
+            min="0.1"
             max={maxAllocatable}
-            step="1"
+            step="any"
             required
             value={allocatedQty}
             onChange={(event) => {
-              setAllocatedQty(event.target.value)
-              if (error) setError('')
+              setCustomQty(event.target.value)
+              if (validationError) setValidationError('')
             }}
-            error={error}
-            hint={`Enter any amount from 1 up to ${maxAllocatable} ${request.quantityUnit} for full or partial allocation.`}
+            hint={`Enter any amount up to ${maxAllocatable} ${unitLabel}. Leaving portions remaining allows splitting with another receiver.`}
           />
         )}
 
@@ -172,12 +227,18 @@ export default function RequestDecisionModal({
           rows={3}
           placeholder={
             isAccept
-              ? 'e.g. Please arrive at the side entrance by 7:00 PM...'
-              : 'e.g. Remaining quantity already allocated to another nearby shelter...'
+              ? 'e.g. Please arrive at the loading bay at your preferred time...'
+              : 'e.g. Remaining portions allocated to urgent shelter requests...'
           }
           value={note}
           onChange={(event) => setNote(event.target.value)}
         />
+
+        {displayError && (
+          <p className="text-xs font-medium text-red-600" role="alert">
+            {displayError}
+          </p>
+        )}
       </form>
     </Modal>
   )

@@ -1,56 +1,43 @@
-import { useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
-import { Button, Modal, Textarea } from '../common'
-import { CANCELLABLE_REQUEST_STATUSES } from '../../data/receiverRequestsData.js'
+import { Button, Modal } from '../common'
+import { formatUnitLabel } from '../../services'
 
 /**
- * Confirmation modal before cancelling a permitted receiver food request (demo state only).
+ * Confirmation modal before cancelling a permitted receiver food request via PATCH /api/v1/requests/:id/cancel.
  */
 export default function CancelReceiverRequestModal({
   request,
   isOpen,
+  isSubmitting = false,
+  error = '',
   onClose,
   onConfirm,
 }) {
-  const [reason, setReason] = useState('')
-
   if (!request) return null
 
+  const donation = request.donation || {}
+  const unitLabel = formatUnitLabel(donation.unit)
   const isPermitted =
-    CANCELLABLE_REQUEST_STATUSES.has(request.status) &&
-    request.status !== 'Completed'
-
-  const handleConfirm = () => {
-    if (!isPermitted) return
-    onConfirm(request, reason.trim())
-    setReason('')
-  }
+    ['pending', 'approved'].includes(request.status) &&
+    !['in_progress', 'picked_up', 'handed_over'].includes(request.pickupStatus)
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={() => {
-        setReason('')
-        onClose()
-      }}
+      onClose={isSubmitting ? () => {} : onClose}
       title="Cancel Food Request?"
-      description="Frontend demo action — updates sample request status in this session only."
+      description="Confirm cancellation of your organization’s request."
       size="sm"
       footer={
         <>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setReason('')
-              onClose()
-            }}
-          >
+          <Button variant="outline" disabled={isSubmitting} onClick={onClose}>
             Keep Request
           </Button>
           <Button
             variant="danger"
             disabled={!isPermitted}
-            onClick={handleConfirm}
+            isLoading={isSubmitting}
+            onClick={() => isPermitted && onConfirm(request)}
           >
             Confirm Cancellation
           </Button>
@@ -58,22 +45,31 @@ export default function CancelReceiverRequestModal({
       }
     >
       <div className="space-y-4">
-        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs sm:text-sm text-red-800">
+        <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-3.5 text-xs text-red-800 sm:text-sm">
           <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
-          <p>
-            Are you sure you want to cancel your request for{' '}
-            <strong>{request.donationName}</strong> ({request.requestedQuantity}{' '}
-            {request.quantityUnit})?
-          </p>
+          <div className="space-y-1">
+            <p>
+              Are you sure you want to cancel your request for{' '}
+              <strong>{donation.foodName || 'this donation'}</strong> (
+              {request.requestedQuantity} {unitLabel})?
+            </p>
+            {request.status === 'approved' && request.approvedQuantity > 0 && (
+              <p className="text-xs opacity-90">
+                Your approved allocation of{' '}
+                <strong>
+                  {request.approvedQuantity} {unitLabel}
+                </strong>{' '}
+                will be released back to the donor if the donation is still active and within its safety deadline.
+              </p>
+            )}
+          </div>
         </div>
 
-        <Textarea
-          label="Cancellation Reason (Optional)"
-          rows={3}
-          placeholder="e.g. Received sufficient food from another nearby donor..."
-          value={reason}
-          onChange={(event) => setReason(event.target.value)}
-        />
+        {error && (
+          <p className="text-xs font-medium text-red-600" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     </Modal>
   )

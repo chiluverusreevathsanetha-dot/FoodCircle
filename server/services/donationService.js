@@ -1,9 +1,9 @@
 const Donation = require('../models/Donation')
 const Request = require('../models/Request')
 const PickupEvent = require('../models/PickupEvent')
-const Notification = require('../models/Notification')
 const User = require('../models/User')
 const ApiError = require('../utils/ApiError')
+const { notifyBatchSafe } = require('./notificationService')
 const { runWithOptionalTransaction } = require('../utils/transactionHelper')
 
 const PUBLIC_DONOR_PROJECTION =
@@ -116,25 +116,62 @@ async function createDonationForDonor(donorId, validatedPayload) {
   return formatDonationResponse(created, { includeExactPickup: true })
 }
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 /**
- * Lists paginated donations belonging strictly to the authenticated donor.
+ * Lists paginated donations belonging strictly to the authenticated donor,
+ * plus exact status summary counts across all owned donations.
  */
-async function listDonationsForDonor(donorId, { page, limit, status, sortOrder }) {
+async function listDonationsForDonor(
+  donorId,
+  { page, limit, status, category, search, sortOrder },
+) {
   const filter = { donor: donorId }
   if (status) {
     filter.status = status
   }
+  if (category) {
+    filter.category = category
+  }
+  if (search) {
+    filter.foodName = new RegExp(escapeRegex(search), 'i')
+  }
 
   const skip = (page - 1) * limit
 
-  const [donations, total] = await Promise.all([
+  const [donations, total, summaryAgg] = await Promise.all([
     Donation.find(filter)
       .populate('donor', PUBLIC_DONOR_PROJECTION)
       .sort(sortOrder)
       .skip(skip)
       .limit(limit),
     Donation.countDocuments(filter),
+    Donation.aggregate([
+      { $match: { donor: donorId } },
+      { $group: { _id: '$status', count: { $sum: 1 } } },
+    ]),
   ])
+
+  const summary = {
+    total: 0,
+    draft: 0,
+    available: 0,
+    partially_reserved: 0,
+    reserved: 0,
+    completed: 0,
+    expired: 0,
+    cancelled: 0,
+  }
+  for (const row of summaryAgg) {
+    const key = row._id
+    const count = row.count || 0
+    summary.total += count
+    if (Object.prototype.hasOwnProperty.call(summary, key)) {
+      summary[key] = count
+    }
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / limit))
 
@@ -142,6 +179,7 @@ async function listDonationsForDonor(donorId, { page, limit, status, sortOrder }
     donations: donations.map((doc) =>
       formatDonationResponse(doc, { includeExactPickup: true }),
     ),
+    summary,
     pagination: {
       total,
       page,
@@ -151,6 +189,138 @@ async function listDonationsForDonor(donorId, { page, limit, status, sortOrder }
       hasPrevPage: page > 1,
     },
   }
+}
+
+/**
+ * Updates editable fields of a donor-owned donation while preserving reservations and safety deadlines.
+ */
+async function updateDonationForDonor(donationId, donorId, { action, updates }) {
+  const now = new Date()
+  const donation = await Donation.findById(donationId)
+
+  if (!donation) {
+    throw new ApiError(404, 'Food donation not found.')
+  }
+
+  if (donation.donor.toString() !== donorId.toString()) {
+    throw new ApiError(403, 'You do not have permission to edit this donation.')
+  }
+
+  if (!['draft', 'available', 'partially_reserved'].includes(donation.status)) {
+    throw new ApiError(
+      400,
+      `Donations with status "${donation.status}" cannot be edited.`,
+    )
+  }
+
+  if (
+    donation.status !== 'draft' &&
+    donation.safetyDeadline instanceof Date &&
+    donation.safetyDeadline.getTime() <= now.getTime()
+  ) {
+    throw new ApiError(
+      400,
+      'This donation has passed its food safety deadline and can no longer be edited.',
+    )
+  }
+
+  if (donation.status === 'partially_reserved') {
+    if (action === 'draft') {
+      throw new ApiError(
+        400,
+        'Partially reserved donations cannot be reverted to draft status.',
+      )
+    }
+    if (updates.unit !== undefined && updates.unit !== donation.unit) {
+      throw new ApiError(
+        400,
+        'Cannot change the quantity unit once part of the donation is reserved.',
+      )
+    }
+    if (
+      updates.quantity !== undefined &&
+      updates.quantity < donation.reservedQuantity - 1e-9
+    ) {
+      throw new ApiError(
+        400,
+        `Total quantity (${updates.quantity}) cannot be less than already reserved quantity (${donation.reservedQuantity}).`,
+      )
+    }
+  }
+
+  const nextPreparedAt = Object.prototype.hasOwnProperty.call(updates, 'preparedAt')
+    ? updates.preparedAt
+    : donation.preparedAt
+  const nextSafetyDeadline = updates.safetyDeadline || donation.safetyDeadline
+  const nextPickupStart = updates.pickupStartTime || donation.pickupStartTime
+  const nextPickupEnd = updates.pickupEndTime || donation.pickupEndTime
+
+  if (
+    nextPreparedAt instanceof Date &&
+    nextSafetyDeadline.getTime() <= nextPreparedAt.getTime()
+  ) {
+    throw new ApiError(
+      400,
+      'Food safety deadline must be later than preparation time.',
+    )
+  }
+
+  if (nextPickupEnd.getTime() <= nextPickupStart.getTime()) {
+    throw new ApiError(400, 'Pickup end time must be after pickup start time.')
+  }
+
+  if (nextPickupStart.getTime() > nextSafetyDeadline.getTime()) {
+    throw new ApiError(
+      400,
+      'Pickup start time cannot be later than the food safety deadline.',
+    )
+  }
+
+  if (nextPickupEnd.getTime() > nextSafetyDeadline.getTime()) {
+    throw new ApiError(
+      400,
+      'Pickup must finish before or at the food safety deadline.',
+    )
+  }
+
+  const willBePublished =
+    donation.status !== 'draft' || action === 'publish'
+  if (willBePublished) {
+    if (nextSafetyDeadline.getTime() <= now.getTime()) {
+      throw new ApiError(
+        400,
+        'Published donations must have a future food safety deadline.',
+      )
+    }
+    if (nextPickupEnd.getTime() <= now.getTime()) {
+      throw new ApiError(
+        400,
+        'Published donations must have a pickup window ending in the future.',
+      )
+    }
+  }
+
+  for (const [key, value] of Object.entries(updates)) {
+    donation[key] = value
+  }
+
+  const nextQuantity = donation.quantity
+  const nextRemaining = Math.max(
+    0,
+    Math.round((nextQuantity - donation.reservedQuantity) * 1e6) / 1e6,
+  )
+  donation.remainingQuantity = nextRemaining
+
+  if (donation.status === 'draft' && action === 'publish') {
+    donation.status = 'available'
+  } else if (donation.status === 'partially_reserved' && nextRemaining <= 1e-9) {
+    donation.status = 'reserved'
+  }
+
+  await donation.save()
+  await donation.populate('donor', PUBLIC_DONOR_PROJECTION)
+
+  return formatDonationResponse(donation, { includeExactPickup: true })
 }
 
 /**
@@ -173,6 +343,10 @@ async function getDonationDetailsForViewer(donationId, viewerUser) {
   const isAdmin = Boolean(viewerUser && viewerUser.role === 'admin')
 
   if (donation.status === 'draft' && !isOwner && !isAdmin) {
+    throw new ApiError(404, 'Food donation not found.')
+  }
+
+  if (donation.moderationStatus === 'removed' && !isOwner && !isAdmin) {
     throw new ApiError(404, 'Food donation not found.')
   }
 
@@ -207,6 +381,7 @@ async function browseNearbyDonations({
   const now = new Date()
   const geoQuery = {
     status: { $in: ['available', 'partially_reserved'] },
+    moderationStatus: { $ne: 'removed' },
     remainingQuantity: { $gt: 0 },
     safetyDeadline: { $gt: now },
     pickupEndTime: { $gt: now },
@@ -331,7 +506,7 @@ async function cancelDonationForDonor(
 ) {
   const now = new Date()
 
-  return runWithOptionalTransaction(async (session) => {
+  const txResult = await runWithOptionalTransaction(async (session) => {
     const donation = await Donation.findById(donationId).session(session || null)
     if (!donation) {
       throw new ApiError(404, 'Food donation not found.')
@@ -470,34 +645,39 @@ async function cancelDonationForDonor(
         type: 'request_cancelled',
         relatedDonation: updatedDonation._id,
         relatedRequest: reqDoc._id,
-        isRead: false,
-        readAt: null,
-      })
-    }
-
-    if (notificationsToCreate.length > 0) {
-      await Notification.insertMany(notificationsToCreate, {
-        session: session || undefined,
+        eventKey: `donation_cancelled:${updatedDonation._id}:${receiverKey}`,
       })
     }
 
     await updatedDonation.populate('donor', PUBLIC_DONOR_PROJECTION)
 
     return {
-      donation: formatDonationResponse(updatedDonation, {
-        includeExactPickup: true,
-      }),
-      cancelledRequestsCount: affectedRequestIds.length,
-      cancelledPickupsCount: pickupUpdate.modifiedCount || 0,
-      notificationsCreated: notificationsToCreate.length,
+      result: {
+        donation: formatDonationResponse(updatedDonation, {
+          includeExactPickup: true,
+        }),
+        cancelledRequestsCount: affectedRequestIds.length,
+        cancelledPickupsCount: pickupUpdate.modifiedCount || 0,
+      },
+      notificationsToCreate,
     }
   })
+
+  const notifyResult = await notifyBatchSafe(txResult.notificationsToCreate)
+
+  return {
+    ...txResult.result,
+    notificationsCreated: notifyResult.createdCount,
+  }
 }
 
 module.exports = {
   createDonationForDonor,
   listDonationsForDonor,
+  updateDonationForDonor,
   getDonationDetailsForViewer,
   browseNearbyDonations,
   cancelDonationForDonor,
+  formatDonationResponse,
+  buildApproximateLocationLabel,
 }

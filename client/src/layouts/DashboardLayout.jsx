@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DashboardHeader, DashboardSidebar } from '../components/layout'
+import { useAuth } from '../context'
 import { DEMO_ADMIN_NOTIFICATIONS } from '../data/adminNotificationsData.js'
 import { DEMO_DONOR_NOTIFICATIONS } from '../data/donorNotificationsData.js'
 import { DEMO_RECEIVER_NOTIFICATIONS } from '../data/receiverNotificationsData.js'
@@ -8,20 +9,20 @@ import { DEMO_RECEIVER_NOTIFICATIONS } from '../data/receiverNotificationsData.j
 const DEFAULT_USERS = {
   donor: {
     name: 'Donor Member',
-    email: 'donor@sharebite.example',
+    email: 'donor@foodcircle.example',
     organization: 'GreenLeaf Kitchen (Demo)',
     role: 'donor',
   },
   receiver: {
     name: 'Receiver Member',
-    email: 'receiver@sharebite.example',
+    email: 'receiver@foodcircle.example',
     organization: 'Asha Kiran Children’s Home (Demo)',
     role: 'receiver',
   },
   admin: {
     name: 'Platform Admin',
-    email: 'admin@sharebite.example',
-    organization: 'ShareBite Operations',
+    email: 'admin@foodcircle.example',
+    organization: 'FoodCircle Operations',
     role: 'admin',
   },
 }
@@ -67,19 +68,30 @@ function getRoleHeaderNotifications(role) {
 export default function DashboardLayout({
   role = 'donor',
   headerTitle = 'Welcome back, Donor!',
-  headerSubtitle = 'ShareBite Donor Workspace',
+  headerSubtitle = 'FoodCircle Donor Workspace',
   searchPlaceholder = 'Search donations, requests...',
   user = null,
 }) {
   const navigate = useNavigate()
   const location = useLocation()
+  const { user: authUser, logout } = useAuth()
 
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
   const [readIds, setReadIds] = useState(() => new Set())
 
-  const activeUser = user || DEFAULT_USERS[role] || DEFAULT_USERS.donor
+  const fallbackUser = user || DEFAULT_USERS[role] || DEFAULT_USERS.donor
+  const activeUser = authUser
+    ? {
+        id: authUser.id,
+        name: authUser.fullName || fallbackUser.name,
+        email: authUser.email || fallbackUser.email,
+        organization:
+          authUser.organizationName || fallbackUser.organization || '',
+        role: authUser.role || role,
+      }
+    : fallbackUser
   const showHeaderSearch = !SEARCH_HIDDEN_PATHS.has(location.pathname)
 
   const notifications = useMemo(() => {
@@ -94,6 +106,13 @@ export default function DashboardLayout({
     navigate(path)
     setMobileOpen(false)
     window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const handleLogout = () => {
+    logout('')
+    setSearchValue('')
+    setMobileOpen(false)
+    navigate('/login', { replace: true })
   }
 
   const handleMarkAllRead = () => {
@@ -124,7 +143,7 @@ export default function DashboardLayout({
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         user={activeUser}
-        onLogout={() => handleNavigate('/login')}
+        onLogout={handleLogout}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -142,7 +161,7 @@ export default function DashboardLayout({
           user={activeUser}
           onProfileClick={() => handleNavigate(`/${role}/profile`)}
           onSettingsClick={() => handleNavigate(`/${role}/settings`)}
-          onLogout={() => handleNavigate('/login')}
+          onLogout={handleLogout}
         />
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">

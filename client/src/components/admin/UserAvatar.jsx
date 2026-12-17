@@ -1,8 +1,8 @@
 /**
- * Profile image / avatar placeholder for sample ShareBite users.
+ * Profile image / avatar placeholder for sample FoodCircle users.
  */
 export default function UserAvatar({
-  fullName = 'ShareBite User',
+  fullName = 'FoodCircle User',
   imageUrl = '',
   avatarBg = 'bg-brand-primary text-white',
   sizeClass = 'h-10 w-10 text-xs',
@@ -30,7 +30,7 @@ export default function UserAvatar({
       aria-hidden="true"
       className={`inline-flex ${sizeClass} shrink-0 items-center justify-center rounded-full font-bold shadow-xs ${avatarBg}`}
     >
-      {initials || 'SB'}
+      {initials || 'FC'}
     </span>
   )
 }

@@ -78,6 +78,9 @@ function formatSafeUser(user) {
     fullName: user.fullName,
     email: user.email,
     role: user.role,
+    organizationName: user.organizationName || '',
+    organizationType: user.organizationType || '',
+    organizationApprovalStatus: user.organizationApprovalStatus || 'not_submitted',
     isEmailVerified: user.isEmailVerified,
     accountStatus: user.accountStatus,
   }
@@ -90,7 +93,7 @@ function normalizeOptionalString(value) {
 
 /**
  * POST /api/v1/auth/register
- * Registers a new ShareBite donor or receiver account with unverified email status.
+ * Registers a new FoodCircle donor or receiver account with unverified email status.
  */
 async function registerUser(req, res, next) {
   try {
@@ -270,7 +273,7 @@ async function registerUser(req, res, next) {
 
 /**
  * POST /api/v1/auth/login
- * Authenticates an active, email-verified ShareBite user and issues a signed JWT.
+ * Authenticates an active, email-verified FoodCircle user and issues a signed JWT.
  */
 async function loginUser(req, res, next) {
   try {
@@ -299,7 +302,7 @@ async function loginUser(req, res, next) {
     if (user.accountStatus === 'suspended') {
       throw new ApiError(
         403,
-        'Your account has been suspended. Please contact ShareBite support.',
+        'Your account has been suspended. Please contact FoodCircle support.',
       )
     }
 
@@ -393,7 +396,7 @@ async function verifyEmail(req, res, next) {
     if (user.accountStatus === 'suspended') {
       throw new ApiError(
         403,
-        'Your account has been suspended. Please contact ShareBite support.',
+        'Your account has been suspended. Please contact FoodCircle support.',
       )
     }
 
@@ -543,7 +546,7 @@ async function resetPassword(req, res, next) {
     if (user.accountStatus === 'suspended') {
       throw new ApiError(
         403,
-        'Your account has been suspended. Please contact ShareBite support.',
+        'Your account has been suspended. Please contact FoodCircle support.',
       )
     }
 
@@ -579,9 +582,21 @@ async function resetPassword(req, res, next) {
   }
 }
 
+/**
+ * GET /api/v1/auth/me
+ * Returns authoritative profile and role state for the authenticated user session.
+ */
+async function getCurrentUser(req, res) {
+  return res.status(200).json({
+    success: true,
+    user: formatSafeUser(req.user),
+  })
+}
+
 module.exports = {
   registerUser,
   loginUser,
+  getCurrentUser,
   verifyEmail,
   forgotPassword,
   resetPassword,

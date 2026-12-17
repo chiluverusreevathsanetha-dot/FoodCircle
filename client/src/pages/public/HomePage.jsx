@@ -25,7 +25,7 @@ import {
 import { useInView } from '../../hooks'
 
 /**
- * Community-focused ShareBite homepage inspired by the green, cream, and sage reference design.
+ * Community-focused FoodCircle homepage inspired by the green, cream, and sage reference design.
  */
 export default function HomePage() {
   const navigate = useNavigate()
@@ -53,11 +53,11 @@ export default function HomePage() {
 
               <div className="space-y-2.5">
                 <p className="text-lg font-bold tracking-tight text-brand-text sm:text-xl">
-                  Connect. Share. Nourish.
+                  Rescue Food. Share Hope. Build a Better Circle.
                 </p>
 
                 <p className="max-w-lg text-base leading-relaxed text-brand-muted sm:text-[1.0625rem]">
-                  Every meal deserves a second chance. Share surplus food and help nourish communities around you.
+                  Every meal deserves a second chance. Rescue surplus food and connect donors with NGOs, orphanages, old-age homes, and community organizations nearby.
                 </p>
               </div>
 
@@ -321,7 +321,7 @@ export default function HomePage() {
               Simple Process
             </Badge>
             <h2 className="font-display-hand text-3xl font-bold tracking-tight text-brand-forest sm:text-4xl lg:text-[2.75rem]">
-              How ShareBite Works
+              How FoodCircle Works
             </h2>
             <p className="text-base font-medium text-brand-muted sm:text-lg">
               Three simple steps. One meaningful impact.

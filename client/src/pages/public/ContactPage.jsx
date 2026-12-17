@@ -28,7 +28,7 @@ const TOPIC_OPTIONS = [
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 /**
- * Contact ShareBite page with clearly marked placeholder contact channels and demo inquiry form.
+ * Contact FoodCircle page with clearly marked placeholder contact channels and demo inquiry form.
  */
 export default function ContactPage() {
   const [form, setForm] = useState({
@@ -73,7 +73,7 @@ export default function ContactPage() {
             Community Support
           </Badge>
           <h1 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-5xl">
-            Contact ShareBite
+            Contact FoodCircle
           </h1>
           <p className="text-sm leading-6 text-brand-muted sm:text-base">
             Have questions about donating surplus food, organization approval, or food safety coordination? Reach out using the demo inquiry form below.
@@ -91,7 +91,7 @@ export default function ContactPage() {
               <p className="text-sm leading-6 text-brand-muted">
                 Placeholder Email:{' '}
                 <span className="font-semibold text-brand-forest">
-                  contact-placeholder@sharebite.example
+                  contact-placeholder@foodcircle.example
                 </span>
               </p>
               <p className="rounded-xl border border-brand-yellow bg-brand-yellow/45 px-3.5 py-2.5 text-xs text-brand-forest">
@@ -107,7 +107,7 @@ export default function ContactPage() {
               <ul className="space-y-2 text-brand-muted">
                 <li>
                   <Link to="/how-it-works" className="font-semibold text-brand-primary hover:underline">
-                    How ShareBite Works →
+                    How FoodCircle Works →
                   </Link>
                 </li>
                 <li>
@@ -231,7 +231,7 @@ export default function ContactPage() {
 
             <p className="mt-4 flex items-center gap-2 text-xs text-brand-muted">
               <ShieldCheck className="h-4 w-4 text-brand-primary" aria-hidden="true" />
-              ShareBite never sells user or organization contact data.
+              FoodCircle never sells user or organization contact data.
             </p>
           </div>
         </div>

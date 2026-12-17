@@ -27,7 +27,7 @@ import {
 } from '../../data/aboutData.js'
 
 /**
- * About page presenting ShareBite's background, problem statement, solution, mission, vision, objectives, and participants.
+ * About page presenting FoodCircle's background, problem statement, solution, mission, vision, objectives, and participants.
  */
 export default function AboutPage() {
   const navigate = useNavigate()
@@ -42,7 +42,7 @@ export default function AboutPage() {
           <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6 space-y-5 animate-fade-up">
               <Badge variant="primary" dot icon={<Leaf className="h-3.5 w-3.5" />}>
-                About ShareBite
+                About FoodCircle
               </Badge>
 
               <h1 className="text-3xl font-bold tracking-tight text-brand-text sm:text-4xl lg:text-5xl lg:leading-[1.14]">
@@ -51,7 +51,7 @@ export default function AboutPage() {
               </h1>
 
               <p className="text-base leading-7 text-brand-muted sm:text-lg">
-                ShareBite is a location-based food rescue and redistribution platform built to reduce edible food wastage. Rather than acting as a simple bulletin board, ShareBite supports the full donation journey—from publishing surplus food details to matching nearby receivers, coordinating pickup and transport, and confirming successful handover.
+                FoodCircle is a location-based food rescue and redistribution platform that connects food donors with NGOs, orphanages, old-age homes, and community organizations to reduce food waste and help people in need—supporting every step from listing surplus food to matching nearby receivers and confirming safe handover.
               </p>
 
               <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center">
@@ -68,7 +68,7 @@ export default function AboutPage() {
                   size="lg"
                   onClick={() => navigate('/register')}
                 >
-                  Join ShareBite
+                  Join FoodCircle
                 </Button>
               </div>
             </div>
@@ -141,7 +141,7 @@ export default function AboutPage() {
               An Organized Digital Food Redistribution Network
             </h2>
             <p className="text-base text-brand-muted">
-              ShareBite replaces ad-hoc phone calls with location-based matching, priority queues, quantity management, and end-to-end handover confirmation.
+              FoodCircle replaces ad-hoc phone calls with location-based matching, priority queues, quantity management, and end-to-end handover confirmation.
             </p>
           </div>
 
@@ -248,7 +248,7 @@ export default function AboutPage() {
           <div className="mx-auto max-w-2xl text-center space-y-3">
             <Badge variant="primary">Core Goals</Badge>
             <h2 className="text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
-              Main Objectives of ShareBite
+              Main Objectives of FoodCircle
             </h2>
             <p className="text-base text-brand-muted">
               Six practical pillars guiding how surplus food moves safely from donors to community organizations.
@@ -287,7 +287,7 @@ export default function AboutPage() {
             Who Can Participate
           </h2>
           <p className="text-base text-brand-muted">
-            ShareBite welcomes both individuals and organizations with surplus edible food as well as verified groups serving beneficiaries.
+            FoodCircle welcomes both individuals and organizations with surplus edible food as well as verified groups serving beneficiaries.
           </p>
         </div>
 
@@ -408,7 +408,7 @@ export default function AboutPage() {
               variant="warning"
               className="bg-brand-yellow text-brand-forest ring-0"
             >
-              Connect. Share. Nourish.
+              Rescue Food. Share Hope. Build a Better Circle.
             </Badge>
             <h2 className="font-display-hand text-3xl font-bold tracking-tight sm:text-4xl">
               Ready to Start Rescuing Food Together?

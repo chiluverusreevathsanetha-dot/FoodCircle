@@ -29,7 +29,7 @@ export default function RoutePlaceholderPage({
       <EmptyState
         icon={<Compass className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
         title={`No page found at "${location.pathname}"`}
-        description="Use the navigation menu or return to a verified section of ShareBite."
+        description="Use the navigation menu or return to a verified section of FoodCircle."
         action={
           <Button
             variant="primary"

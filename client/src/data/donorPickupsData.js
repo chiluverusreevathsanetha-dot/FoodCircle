@@ -46,7 +46,7 @@ export const DEMO_DONOR_PICKUPS = [
     contactPlaceholder: {
       coordinator: 'Demo Coordinator (Placeholder)',
       phone: '+91 00000 00001 (Demo placeholder)',
-      email: 'coordinator-demo@sharebite.example',
+      email: 'coordinator-demo@foodcircle.example',
     },
   },
   {
@@ -70,7 +70,7 @@ export const DEMO_DONOR_PICKUPS = [
     contactPlaceholder: {
       coordinator: 'Demo Shelter Liaison (Placeholder)',
       phone: '+91 00000 00002 (Demo placeholder)',
-      email: 'shelter-demo@sharebite.example',
+      email: 'shelter-demo@foodcircle.example',
     },
   },
   {
@@ -94,7 +94,7 @@ export const DEMO_DONOR_PICKUPS = [
     contactPlaceholder: {
       coordinator: 'Demo Care Home Lead (Placeholder)',
       phone: '+91 00000 00003 (Demo placeholder)',
-      email: 'care-demo@sharebite.example',
+      email: 'care-demo@foodcircle.example',
     },
   },
   {
@@ -118,7 +118,7 @@ export const DEMO_DONOR_PICKUPS = [
     contactPlaceholder: {
       coordinator: 'Demo Volunteer Lead (Placeholder)',
       phone: '+91 00000 00004 (Demo placeholder)',
-      email: 'kitchen-demo@sharebite.example',
+      email: 'kitchen-demo@foodcircle.example',
     },
   },
   {
@@ -141,7 +141,7 @@ export const DEMO_DONOR_PICKUPS = [
     contactPlaceholder: {
       coordinator: 'Demo Trust Coordinator (Placeholder)',
       phone: '+91 00000 00005 (Demo placeholder)',
-      email: 'trust-demo@sharebite.example',
+      email: 'trust-demo@foodcircle.example',
     },
   },
   {
@@ -164,7 +164,7 @@ export const DEMO_DONOR_PICKUPS = [
     contactPlaceholder: {
       coordinator: 'Demo Shelter Contact (Placeholder)',
       phone: '+91 00000 00006 (Demo placeholder)',
-      email: 'shelter2-demo@sharebite.example',
+      email: 'shelter2-demo@foodcircle.example',
     },
   },
 ]

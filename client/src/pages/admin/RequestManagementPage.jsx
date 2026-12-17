@@ -52,7 +52,7 @@ const REQUEST_STATUS_BADGE = {
 }
 
 /**
- * ShareBite Admin Request Management page for monitoring food requests and allocation fairness.
+ * FoodCircle Admin Request Management page for monitoring food requests and allocation fairness.
  */
 export default function RequestManagementPage() {
   const navigate = useNavigate()

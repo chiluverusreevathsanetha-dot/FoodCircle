@@ -6,7 +6,7 @@ const PRIVACY_SECTIONS = [
   {
     title: '1. Account & Organization Information',
     icon: Users,
-    body: 'When donors and receiving organizations register on ShareBite, we collect essential contact and food-redistribution details—such as name, email address, phone number, donor category or organization type, and beneficiary capacity—solely to coordinate surplus food rescue.',
+    body: 'When donors and receiving organizations register on FoodCircle, we collect essential contact and food-redistribution details—such as name, email address, phone number, donor category or organization type, and beneficiary capacity—solely to coordinate surplus food rescue.',
   },
   {
     title: '2. Protecting Exact Locations During Discovery',
@@ -16,7 +16,7 @@ const PRIVACY_SECTIONS = [
   {
     title: '3. Credentials & Client-Side Security',
     icon: Lock,
-    body: 'ShareBite never stores plaintext passwords in localStorage or sessionStorage. During frontend preview, form inputs remain ephemeral in component state and are cleared on submission until backend authentication services are enabled.',
+    body: 'FoodCircle never stores plaintext passwords in localStorage or sessionStorage. During frontend preview, form inputs remain ephemeral in component state and are cleared on submission until backend authentication services are enabled.',
   },
   {
     title: '4. Verification, Moderation & Transparency',
@@ -26,7 +26,7 @@ const PRIVACY_SECTIONS = [
 ]
 
 /**
- * ShareBite Privacy Policy page describing location privacy, account data, and safety practices.
+ * FoodCircle Privacy Policy page describing location privacy, account data, and safety practices.
  */
 export default function PrivacyPolicyPage() {
   const navigate = useNavigate()
@@ -40,14 +40,14 @@ export default function PrivacyPolicyPage() {
               Trust &amp; Privacy
             </Badge>
             <Badge variant="warning" size="sm">
-              ShareBite Platform Guidelines
+              FoodCircle Platform Guidelines
             </Badge>
           </div>
           <h1 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-5xl">
             Privacy Policy
           </h1>
           <p className="text-sm leading-6 text-brand-muted sm:text-base">
-            How ShareBite handles account details, location visibility, and safety coordination across donors, receiving organizations, and administrators.
+            How FoodCircle handles account details, location visibility, and safety coordination across donors, receiving organizations, and administrators.
           </p>
         </div>
 
@@ -76,7 +76,7 @@ export default function PrivacyPolicyPage() {
           <div className="space-y-1">
             <p className="text-base font-bold">Questions about data privacy?</p>
             <p className="text-xs text-brand-sage/90 sm:text-sm">
-              Review our community terms or contact the ShareBite team through our support page.
+              Review our community terms or contact the FoodCircle team through our support page.
             </p>
           </div>
           <div className="flex flex-wrap gap-2.5 shrink-0">

@@ -160,7 +160,7 @@ function validateReceiverProfileForm(profile) {
 }
 
 /**
- * ShareBite Receiver Organization Profile & Settings page inside Receiver Dashboard Layout.
+ * FoodCircle Receiver Organization Profile & Settings page inside Receiver Dashboard Layout.
  */
 export default function ReceiverProfileSettingsPage() {
   const navigate = useNavigate()
@@ -348,7 +348,7 @@ export default function ReceiverProfileSettingsPage() {
     })
   }
 
-  const initials = (profile.organizationName || 'SB')
+  const initials = (profile.organizationName || 'FC')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -411,7 +411,7 @@ export default function ReceiverProfileSettingsPage() {
                   />
                 ) : (
                   <span className="flex h-18 w-18 shrink-0 items-center justify-center rounded-2xl bg-brand-primary text-xl font-bold text-white shadow-xs">
-                    {initials || 'SB'}
+                    {initials || 'FC'}
                   </span>
                 )}
                 <div>
@@ -538,7 +538,7 @@ export default function ReceiverProfileSettingsPage() {
         {/* SECTION 2 — LOCATION DETAILS */}
         <Card
           title="2. Location Details"
-          subtitle="Helps ShareBite display nearby food donations and estimate collection distance."
+          subtitle="Helps FoodCircle display nearby food donations and estimate collection distance."
         >
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <Input
@@ -718,7 +718,7 @@ export default function ReceiverProfileSettingsPage() {
                     <span>Change Password</span>
                   </div>
                   <p className="text-xs leading-5 text-brand-muted">
-                    Update your organization password regularly to keep your ShareBite receiver account secure.
+                    Update your organization password regularly to keep your FoodCircle receiver account secure.
                   </p>
                 </div>
                 <div>
@@ -793,7 +793,7 @@ export default function ReceiverProfileSettingsPage() {
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-red-800">Session Logout</p>
                   <p className="text-xs leading-5 text-red-700/90">
-                    End your current organization preview session and return to the ShareBite login page.
+                    End your current organization preview session and return to the FoodCircle login page.
                   </p>
                 </div>
                 <div>
@@ -904,7 +904,7 @@ export default function ReceiverProfileSettingsPage() {
         isOpen={logoutModalOpen}
         onClose={() => setLogoutModalOpen(false)}
         title="Confirm Logout"
-        description="Are you sure you want to log out of your ShareBite organization session?"
+        description="Are you sure you want to log out of your FoodCircle organization session?"
         size="sm"
         footer={
           <>

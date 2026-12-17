@@ -70,7 +70,7 @@ export default function AnalyticsLineChart({ data = [] }) {
           className="h-auto w-full min-w-[340px]"
         >
           <defs>
-            <linearGradient id="sharebiteLineFill" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id="foodcircleLineFill" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#22C55E" stopOpacity="0.28" />
               <stop offset="100%" stopColor="#E8F5D9" stopOpacity="0.02" />
             </linearGradient>
@@ -99,7 +99,7 @@ export default function AnalyticsLineChart({ data = [] }) {
           ))}
 
           {/* Shaded Area */}
-          <path d={areaPath} fill="url(#sharebiteLineFill)" />
+          <path d={areaPath} fill="url(#foodcircleLineFill)" />
 
           {/* Main Trend Line */}
           <path

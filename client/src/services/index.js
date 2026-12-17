@@ -1,11 +1,63 @@
+export { API_BASE_URL, ApiClientError, apiClient, setUnauthorizedHandler } from './apiClient.js'
 export {
+  fetchCurrentUser,
   loginUser,
   registerUser,
   requestPasswordReset,
-  resendVerificationCode,
   resetPassword,
-  verifyEmailCode,
+  verifyEmailToken,
 } from './authService.js'
+export {
+  clearStoredAuthToken,
+  getStoredAuthToken,
+  isJwtExpired,
+  setStoredAuthToken,
+} from './tokenStorage.js'
+export {
+  cancelDonation,
+  createDonation,
+  decideIncomingRequest,
+  DONATION_CATEGORY_API_OPTIONS,
+  DONATION_FOOD_TYPE_API_OPTIONS,
+  DONATION_STATUS_FILTER_OPTIONS,
+  DONATION_STATUS_META,
+  DONATION_TRANSPORT_API_OPTIONS,
+  DONATION_UNIT_API_OPTIONS,
+  fetchDonationById,
+  fetchDonorDonations,
+  fetchDonorPickups,
+  fetchIncomingRequestsForDonor,
+  formatCategoryLabel,
+  formatFoodTypeLabel,
+  formatPickupWindow,
+  formatTransportLabel,
+  formatUnitLabel,
+  getDonationStatusMeta,
+  getDonationThumbnail,
+  updateDonation,
+} from './donationService.js'
+export {
+  cancelMyFoodRequest,
+  createFoodRequest,
+  createMyFoodRequirement,
+  deactivateMyFoodRequirement,
+  deriveTransportCapability,
+  fetchMatchingNearbyDonations,
+  fetchMyFoodRequirement,
+  fetchMyReceiverRequests,
+  fetchNearbyDonationsRaw,
+  fetchReceiverPickups,
+  getRequestStatusMeta,
+  REQUEST_STATUS_FILTER_OPTIONS,
+  REQUEST_STATUS_META,
+  REQUIREMENT_ALLERGEN_PRESETS,
+  REQUIREMENT_CATEGORY_API_OPTIONS,
+  REQUIREMENT_DIETARY_API_OPTIONS,
+  REQUIREMENT_DISTANCE_OPTIONS,
+  REQUIREMENT_TRANSPORT_API_OPTIONS,
+  transportCapabilityToFlags,
+  updateMyFoodRequirement,
+} from './receiverService.js'
 export {
   deleteDonorNotification,
   deleteReceiverNotification,
@@ -17,4 +69,14 @@ export {
   markReceiverNotificationRead,
   subscribeToNotificationEvents,
 } from './notificationService.js'
-export { updateDonorPickupStatus } from './pickupService.js'
+export {
+  confirmPickupHandover,
+  fetchPickupById,
+  fetchPickups,
+  getPickupStatusMeta,
+  PICKUP_STATUS_FILTER_OPTIONS,
+  PICKUP_STATUS_META,
+  PICKUP_TRANSPORT_METHOD_OPTIONS,
+  schedulePickupEvent,
+  updatePickupLifecycleStatus,
+} from './pickupService.js'

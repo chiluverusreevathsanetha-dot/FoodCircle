@@ -22,14 +22,14 @@ export const EDIT_ACCOUNT_TYPE_OPTIONS = [
 ]
 
 /**
- * Sample user records for the ShareBite Admin User Management UI preview.
+ * Sample user records for the FoodCircle Admin User Management UI preview.
  * All names, emails, phones, and organizations are demo placeholders only.
  */
 export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-101',
     fullName: 'Ananya Sharma (Demo)',
-    email: 'ananya.donor@sharebite.example',
+    email: 'ananya.donor@foodcircle.example',
     phone: '+91 98000 10101',
     accountType: 'Donor',
     organizationName: 'GreenLeaf Kitchen (Demo)',
@@ -44,7 +44,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-102',
     fullName: 'Meera Nair (Demo)',
-    email: 'asha.receiver@sharebite.example',
+    email: 'asha.receiver@foodcircle.example',
     phone: '+91 98111 20202',
     accountType: 'Receiver',
     organizationName: 'Asha Kiran Children’s Home (Demo)',
@@ -59,7 +59,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-103',
     fullName: 'Vikram Menon (Demo)',
-    email: 'harvest.bakery@sharebite.example',
+    email: 'harvest.bakery@foodcircle.example',
     phone: '+91 98222 30303',
     accountType: 'Donor',
     organizationName: 'Harvest Hearth Bakery (Demo)',
@@ -74,7 +74,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-104',
     fullName: 'Suresh Hegde (Demo)',
-    email: 'sevasadan@sharebite.example',
+    email: 'sevasadan@foodcircle.example',
     phone: '+91 98333 40404',
     accountType: 'Receiver',
     organizationName: 'Seva Sadan Old-Age Home (Demo)',
@@ -89,7 +89,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-105',
     fullName: 'Kavitha Rao (Demo)',
-    email: 'kavitha.home@sharebite.example',
+    email: 'kavitha.home@foodcircle.example',
     phone: '+91 98444 50505',
     accountType: 'Donor',
     organizationName: '',
@@ -104,7 +104,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-106',
     fullName: 'Farhan Siddiqui (Demo)',
-    email: 'karuna.shelter@sharebite.example',
+    email: 'karuna.shelter@foodcircle.example',
     phone: '+91 98555 60606',
     accountType: 'Receiver',
     organizationName: 'Karuna Community Shelter (Demo)',
@@ -119,7 +119,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-107',
     fullName: 'Rohan Kulkarni (Demo)',
-    email: 'annapurna.mess@sharebite.example',
+    email: 'annapurna.mess@foodcircle.example',
     phone: '+91 98666 70707',
     accountType: 'Donor',
     organizationName: 'Annapurna Hostel Mess (Demo)',
@@ -134,7 +134,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-108',
     fullName: 'Priya Deshmukh (Demo)',
-    email: 'hopekitchen@sharebite.example',
+    email: 'hopekitchen@foodcircle.example',
     phone: '+91 98777 80808',
     accountType: 'Receiver',
     organizationName: 'Hope Kitchen NGO (Demo)',
@@ -149,7 +149,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-109',
     fullName: 'Arjun Malhotra (Demo)',
-    email: 'bloom.events@sharebite.example',
+    email: 'bloom.events@foodcircle.example',
     phone: '+91 98888 90909',
     accountType: 'Donor',
     organizationName: 'Bloom Event Catering (Demo)',
@@ -164,7 +164,7 @@ export const DEMO_ADMIN_USERS = [
   {
     id: 'usr-demo-110',
     fullName: 'Nandini Iyer (Demo)',
-    email: 'annadaan.centre@sharebite.example',
+    email: 'annadaan.centre@foodcircle.example',
     phone: '+91 98999 01010',
     accountType: 'Receiver',
     organizationName: 'Annadaan Community Food Centre (Demo)',

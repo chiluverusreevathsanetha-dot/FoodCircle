@@ -1,7 +1,7 @@
 {
-  "name": "sharebite-server",
+  "name": "foodcircle-server",
   "version": "1.0.0",
-  "description": "ShareBite backend API server",
+  "description": "FoodCircle backend API server",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

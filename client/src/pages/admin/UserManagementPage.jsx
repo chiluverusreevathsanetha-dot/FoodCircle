@@ -40,7 +40,7 @@ import {
 const PAGE_SIZE = 5
 
 /**
- * ShareBite Admin User Management page using sample user records inside Admin Dashboard Layout.
+ * FoodCircle Admin User Management page using sample user records inside Admin Dashboard Layout.
  */
 export default function UserManagementPage() {
   const navigate = useNavigate()
@@ -152,7 +152,7 @@ export default function UserManagementPage() {
       <PageHeading
         eyebrow="Admin Workspace"
         title="User Management"
-        subtitle="Manage the people and organizations that make ShareBite possible."
+        subtitle="Manage the people and organizations that make FoodCircle possible."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
         actions={

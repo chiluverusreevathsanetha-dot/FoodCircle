@@ -16,7 +16,7 @@ import {
 } from '../../data/adminAnalyticsData.js'
 
 /**
- * ShareBite Admin Reports & Analytics page displaying clearly labelled sample platform insights.
+ * FoodCircle Admin Reports & Analytics page displaying clearly labelled sample platform insights.
  */
 export default function ReportsAnalyticsPage() {
   const navigate = useNavigate()

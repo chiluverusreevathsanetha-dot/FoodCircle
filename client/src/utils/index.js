@@ -14,3 +14,4 @@ export {
   validateDonationForm,
 } from './validateDonationForm.js'
 export { validateReceiverRequirements } from './validateReceiverRequirements.js'
+export { requestBrowserCoordinates } from './geolocation.js'

@@ -64,7 +64,21 @@ const notificationSchema = new mongoose.Schema(
       default: null,
     },
 
-    // 4. Read status (persistent notifications; no TTL or auto-deletion)
+    // 4. Read, archive, and deduplication metadata (persistent notifications; no TTL expiry)
+    eventKey: {
+      type: String,
+      trim: true,
+      maxlength: [200, 'Event key cannot exceed 200 characters.'],
+      default: undefined,
+    },
+    isArchived: {
+      type: Boolean,
+      default: false,
+    },
+    archivedAt: {
+      type: Date,
+      default: null,
+    },
     isRead: {
       type: Boolean,
       default: false,
@@ -100,9 +114,18 @@ const notificationSchema = new mongoose.Schema(
   },
 )
 
-// Indexes for newest-first feed and fast unread notification counts (no duplicates, no TTL expiry).
-notificationSchema.index({ recipient: 1, createdAt: -1 })
-notificationSchema.index({ recipient: 1, isRead: 1 })
+// Indexes for active newest-first feed, unread counts, and idempotent retry deduplication (no duplicates, no TTL expiry).
+notificationSchema.index({ recipient: 1, isArchived: 1, createdAt: -1 })
+notificationSchema.index({ recipient: 1, isArchived: 1, isRead: 1 })
+notificationSchema.index(
+  { recipient: 1, eventKey: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      eventKey: { $type: 'string' },
+    },
+  },
+)
 
 /**
  * Marks this notification read with a validated timestamp.

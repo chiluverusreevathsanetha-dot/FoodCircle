@@ -34,6 +34,8 @@ const DONATION_STATUSES = [
   'cancelled',
 ]
 
+const DONATION_MODERATION_STATUSES = ['active', 'flagged', 'removed']
+
 function isValidDate(value) {
   return value instanceof Date && Number.isFinite(value.getTime())
 }
@@ -281,6 +283,31 @@ const donationSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    moderationStatus: {
+      type: String,
+      lowercase: true,
+      trim: true,
+      enum: {
+        values: DONATION_MODERATION_STATUSES,
+        message: 'Moderation status must be active, flagged, or removed.',
+      },
+      default: 'active',
+    },
+    moderatedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
+    moderatedAt: {
+      type: Date,
+      default: null,
+    },
+    moderationReason: {
+      type: String,
+      trim: true,
+      maxlength: [500, 'Moderation reason cannot exceed 500 characters.'],
+      default: '',
+    },
   },
   {
     timestamps: true,
@@ -327,3 +354,4 @@ module.exports.QUANTITY_UNITS = QUANTITY_UNITS
 module.exports.FOOD_TYPES = FOOD_TYPES
 module.exports.TRANSPORTATION_PREFERENCES = TRANSPORTATION_PREFERENCES
 module.exports.DONATION_STATUSES = DONATION_STATUSES
+module.exports.DONATION_MODERATION_STATUSES = DONATION_MODERATION_STATUSES

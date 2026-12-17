@@ -43,7 +43,7 @@ const LIFECYCLE_STAGES = [
 ]
 
 /**
- * Dedicated How ShareBite Works page covering the complete food rescue journey.
+ * Dedicated How FoodCircle Works page covering the complete food rescue journey.
  */
 export default function HowItWorksPage() {
   const navigate = useNavigate()
@@ -58,11 +58,11 @@ export default function HowItWorksPage() {
           </Badge>
 
           <h1 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-5xl">
-            How ShareBite Works
+            How FoodCircle Works
           </h1>
 
           <p className="mx-auto max-w-2xl text-base leading-7 text-brand-muted sm:text-lg">
-            ShareBite bridges edible surplus food and community needs without pricing, selling, or ad-hoc guesswork—supporting every step from listing to confirmed handover.
+            FoodCircle bridges edible surplus food and community needs without pricing, selling, or ad-hoc guesswork—supporting every step from listing to confirmed handover.
           </p>
 
           <div className="flex flex-wrap justify-center gap-3 pt-2">
@@ -208,7 +208,7 @@ export default function HowItWorksPage() {
             <ul className="space-y-2 text-sm text-brand-muted">
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
-                No prices, selling, or delivery charges anywhere on ShareBite.
+                No prices, selling, or delivery charges anywhere on FoodCircle.
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />

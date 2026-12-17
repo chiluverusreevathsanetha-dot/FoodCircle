@@ -482,6 +482,10 @@ function parsePaginationParams(query = {}) {
   return { page: rawPage, limit: rawLimit }
 }
 
+function escapeRegex(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 function validateMyDonationsQuery(query = {}) {
   const { page, limit } = parsePaginationParams(query)
 
@@ -496,14 +500,351 @@ function validateMyDonationsQuery(query = {}) {
     }
   }
 
+  let categoryFilter = ''
+  if (typeof query.category === 'string' && query.category.trim()) {
+    categoryFilter = query.category.trim().toLowerCase()
+    if (!CATEGORY_SET.has(categoryFilter)) {
+      throw new ApiError(
+        400,
+        `Invalid category filter. Allowed values: ${DONATION_CATEGORIES.join(', ')}.`,
+      )
+    }
+  }
+
+  const search =
+    typeof query.search === 'string' ? query.search.trim().slice(0, 120) : ''
+
   const sortOrder = query.sort === 'oldest' ? { createdAt: 1 } : { createdAt: -1 }
 
   return {
     page,
     limit,
     status: statusFilter,
+    category: categoryFilter,
+    search,
     sortOrder,
   }
+}
+
+/**
+ * Validates partial or full updates for an editable donor donation, blocking client tampering
+ * with donor ownership, reservedQuantity, remainingQuantity, or arbitrary status fields.
+ */
+function validateUpdateDonationPayload(body) {
+  const payload = body && typeof body === 'object' ? body : {}
+
+  const forbiddenFields = [
+    'donor',
+    'reservedQuantity',
+    'remainingQuantity',
+    'status',
+    'cancelledAt',
+    'expiredAt',
+    'moderationStatus',
+  ]
+  const attemptedForbidden = forbiddenFields.filter((f) =>
+    Object.prototype.hasOwnProperty.call(payload, f),
+  )
+  if (attemptedForbidden.length > 0) {
+    throw new ApiError(
+      400,
+      `Protected donation fields cannot be modified directly: ${attemptedForbidden.join(', ')}.`,
+    )
+  }
+
+  const errors = []
+  const updates = {}
+  let action
+
+  if (payload.action !== undefined) {
+    const cleanAction =
+      typeof payload.action === 'string' ? payload.action.trim().toLowerCase() : ''
+    if (!ACTION_SET.has(cleanAction)) {
+      errors.push({
+        field: 'action',
+        message: 'Action must be either draft or publish.',
+      })
+    } else {
+      action = cleanAction
+    }
+  }
+
+  if (payload.foodName !== undefined) {
+    const cleanFoodName =
+      typeof payload.foodName === 'string' ? payload.foodName.trim() : ''
+    if (!cleanFoodName || cleanFoodName.length < 2 || cleanFoodName.length > 150) {
+      errors.push({
+        field: 'foodName',
+        message: 'Food name must be between 2 and 150 characters.',
+      })
+    } else {
+      updates.foodName = cleanFoodName
+    }
+  }
+
+  if (payload.category !== undefined) {
+    const cleanCategory =
+      typeof payload.category === 'string'
+        ? payload.category.trim().toLowerCase()
+        : ''
+    if (!CATEGORY_SET.has(cleanCategory)) {
+      errors.push({
+        field: 'category',
+        message: `Category must be one of: ${DONATION_CATEGORIES.join(', ')}.`,
+      })
+    } else {
+      updates.category = cleanCategory
+    }
+  }
+
+  if (payload.description !== undefined) {
+    if (typeof payload.description !== 'string') {
+      errors.push({
+        field: 'description',
+        message: 'Description must be a text value.',
+      })
+    } else {
+      const cleanDescription = payload.description.trim()
+      if (cleanDescription.length > 1500) {
+        errors.push({
+          field: 'description',
+          message: 'Description cannot exceed 1500 characters.',
+        })
+      } else {
+        updates.description = cleanDescription
+      }
+    }
+  }
+
+  if (payload.quantity !== undefined) {
+    const numericQuantity = parseStrictFiniteNumber(payload.quantity)
+    if (!Number.isFinite(numericQuantity) || numericQuantity <= 0) {
+      errors.push({
+        field: 'quantity',
+        message: 'Quantity must be a positive number greater than zero.',
+      })
+    } else {
+      updates.quantity = numericQuantity
+    }
+  }
+
+  if (payload.unit !== undefined) {
+    const cleanUnit =
+      typeof payload.unit === 'string' ? payload.unit.trim().toLowerCase() : ''
+    if (!UNIT_SET.has(cleanUnit)) {
+      errors.push({
+        field: 'unit',
+        message: `Unit must be one of: ${QUANTITY_UNITS.join(', ')}.`,
+      })
+    } else {
+      updates.unit = cleanUnit
+    }
+  }
+
+  if (payload.images !== undefined) {
+    const imagesCheck = validateHttpUrlList(payload.images, 'images', 10, 1000)
+    if (!imagesCheck.valid) {
+      errors.push({ field: 'images', message: imagesCheck.message })
+    } else {
+      updates.images = imagesCheck.value
+    }
+  }
+
+  if (payload.foodType !== undefined) {
+    const cleanFoodType =
+      typeof payload.foodType === 'string'
+        ? payload.foodType.trim().toLowerCase()
+        : ''
+    if (!FOOD_TYPE_SET.has(cleanFoodType)) {
+      errors.push({
+        field: 'foodType',
+        message: `Food type must be one of: ${FOOD_TYPES.join(', ')}.`,
+      })
+    } else {
+      updates.foodType = cleanFoodType
+    }
+  }
+
+  if (payload.ingredients !== undefined) {
+    if (payload.ingredients === null) {
+      updates.ingredients = ''
+    } else if (typeof payload.ingredients !== 'string') {
+      errors.push({
+        field: 'ingredients',
+        message: 'Ingredients must be a text value.',
+      })
+    } else {
+      const cleanIngredients = payload.ingredients.trim()
+      if (cleanIngredients.length > 1000) {
+        errors.push({
+          field: 'ingredients',
+          message: 'Ingredients cannot exceed 1000 characters.',
+        })
+      } else {
+        updates.ingredients = cleanIngredients
+      }
+    }
+  }
+
+  if (payload.allergens !== undefined) {
+    if (!Array.isArray(payload.allergens)) {
+      errors.push({
+        field: 'allergens',
+        message: 'Allergens must be an array of text labels.',
+      })
+    } else if (payload.allergens.length > 20) {
+      errors.push({
+        field: 'allergens',
+        message: 'You can specify up to 20 allergen labels.',
+      })
+    } else {
+      const cleanAllergens = []
+      for (const item of payload.allergens) {
+        if (typeof item !== 'string' || !item.trim()) {
+          errors.push({
+            field: 'allergens',
+            message: 'Each allergen label must be a non-empty string.',
+          })
+          break
+        }
+        const trimmed = item.trim()
+        if (trimmed.length > 80) {
+          errors.push({
+            field: 'allergens',
+            message: 'Each allergen label cannot exceed 80 characters.',
+          })
+          break
+        }
+        cleanAllergens.push(trimmed)
+      }
+      updates.allergens = cleanAllergens
+    }
+  }
+
+  if (payload.storageInstructions !== undefined) {
+    if (payload.storageInstructions === null) {
+      updates.storageInstructions = ''
+    } else if (typeof payload.storageInstructions !== 'string') {
+      errors.push({
+        field: 'storageInstructions',
+        message: 'Storage instructions must be a text value.',
+      })
+    } else {
+      const cleanStorage = payload.storageInstructions.trim()
+      if (cleanStorage.length > 500) {
+        errors.push({
+          field: 'storageInstructions',
+          message: 'Storage instructions cannot exceed 500 characters.',
+        })
+      } else {
+        updates.storageInstructions = cleanStorage
+      }
+    }
+  }
+
+  if (payload.preparedAt !== undefined) {
+    if (payload.preparedAt === null || payload.preparedAt === '') {
+      updates.preparedAt = undefined
+    } else {
+      const parsed = parseValidDate(payload.preparedAt)
+      if (!parsed) {
+        errors.push({
+          field: 'preparedAt',
+          message: 'Preparation time must be a valid date/time.',
+        })
+      } else {
+        updates.preparedAt = parsed
+      }
+    }
+  }
+
+  if (payload.safetyDeadline !== undefined) {
+    const parsed = parseValidDate(payload.safetyDeadline)
+    if (!parsed) {
+      errors.push({
+        field: 'safetyDeadline',
+        message: 'A valid food safety deadline is required.',
+      })
+    } else {
+      updates.safetyDeadline = parsed
+    }
+  }
+
+  if (payload.pickupAddress !== undefined) {
+    const cleanAddr =
+      typeof payload.pickupAddress === 'string'
+        ? payload.pickupAddress.trim()
+        : ''
+    if (cleanAddr.length < 5 || cleanAddr.length > 300) {
+      errors.push({
+        field: 'pickupAddress',
+        message: 'Pickup address must be between 5 and 300 characters.',
+      })
+    } else {
+      updates.pickupAddress = cleanAddr
+    }
+  }
+
+  if (payload.location !== undefined) {
+    const locCheck = validateGeoLocation(payload.location)
+    if (!locCheck.valid) {
+      errors.push({ field: 'location', message: locCheck.message })
+    } else {
+      updates.location = locCheck.value
+    }
+  }
+
+  if (payload.pickupStartTime !== undefined) {
+    const parsed = parseValidDate(payload.pickupStartTime)
+    if (!parsed) {
+      errors.push({
+        field: 'pickupStartTime',
+        message: 'A valid pickup start time is required.',
+      })
+    } else {
+      updates.pickupStartTime = parsed
+    }
+  }
+
+  if (payload.pickupEndTime !== undefined) {
+    const parsed = parseValidDate(payload.pickupEndTime)
+    if (!parsed) {
+      errors.push({
+        field: 'pickupEndTime',
+        message: 'A valid pickup end time is required.',
+      })
+    } else {
+      updates.pickupEndTime = parsed
+    }
+  }
+
+  if (payload.transportationPreference !== undefined) {
+    const cleanTransport =
+      typeof payload.transportationPreference === 'string'
+        ? payload.transportationPreference.trim().toLowerCase()
+        : ''
+    if (!TRANSPORTATION_SET.has(cleanTransport)) {
+      errors.push({
+        field: 'transportationPreference',
+        message: `Transportation preference must be one of: ${TRANSPORTATION_PREFERENCES.join(', ')}.`,
+      })
+    } else {
+      updates.transportationPreference = cleanTransport
+    }
+  }
+
+  if (errors.length === 0 && action === undefined && Object.keys(updates).length === 0) {
+    errors.push({
+      field: 'body',
+      message: 'Provide at least one editable donation field to update.',
+    })
+  }
+
+  if (errors.length > 0) {
+    throw new ApiError(400, errors[0].message, errors)
+  }
+
+  return { action, updates }
 }
 
 /**
@@ -636,10 +977,13 @@ function validateCancelDonationPayload(body) {
 
 module.exports = {
   validateCreateDonationPayload,
+  validateUpdateDonationPayload,
   validateMyDonationsQuery,
   validateNearbyDonationsQuery,
   validateDonationObjectId,
   validateCancelDonationPayload,
+  parseStrictFiniteNumber,
+  parsePaginationParams,
   DEFAULT_NEARBY_RADIUS_KM,
   MAX_NEARBY_RADIUS_KM,
 }

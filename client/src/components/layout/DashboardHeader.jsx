@@ -18,7 +18,7 @@ export default function DashboardHeader({
   unreadCount = null,
   onNotificationClick,
   onMarkAllRead,
-  user = { name: 'ShareBite User', email: 'member@sharebite.org', role: 'donor' },
+  user = { name: 'FoodCircle User', email: 'member@foodcircle.org', role: 'donor' },
   onProfileClick,
   onSettingsClick,
   onLogout,
@@ -55,7 +55,7 @@ export default function DashboardHeader({
     }
   }, [])
 
-  const initials = (user?.name || 'SB')
+  const initials = (user?.name || 'FC')
     .split(' ')
     .filter(Boolean)
     .slice(0, 2)
@@ -205,11 +205,11 @@ export default function DashboardHeader({
             className="flex items-center gap-2.5 rounded-xl border border-brand-border bg-white py-1.5 pl-2 pr-2.5 text-left transition-colors hover:bg-brand-surface cursor-pointer"
           >
             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-brand-primary text-xs font-semibold text-white">
-              {initials || 'SB'}
+              {initials || 'FC'}
             </span>
             <span className="hidden sm:block leading-tight">
               <span className="block max-w-32 truncate text-sm font-medium text-brand-text">
-                {user?.name || 'ShareBite User'}
+                {user?.name || 'FoodCircle User'}
               </span>
               <span className="block text-[11px] text-brand-muted">
                 {ROLE_LABELS[user?.role] || user?.role || 'Member'}
@@ -228,7 +228,7 @@ export default function DashboardHeader({
             >
               <div className="border-b border-brand-border px-3 py-2.5">
                 <p className="truncate text-sm font-semibold text-brand-text">
-                  {user?.name || 'ShareBite User'}
+                  {user?.name || 'FoodCircle User'}
                 </p>
                 {user?.email && (
                   <p className="truncate text-xs text-brand-muted">

@@ -22,7 +22,7 @@ const SIZE_CLASSES = {
 }
 
 /**
- * Reusable ShareBite button with warm pill styling, variants, icons, and loading state.
+ * Reusable FoodCircle button with warm pill styling, variants, icons, and loading state.
  */
 export default function Button({
   variant = 'primary',

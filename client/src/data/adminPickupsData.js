@@ -16,7 +16,7 @@ export const ADMIN_PICKUP_TRANSPORT_OPTIONS = [
 ]
 
 /**
- * Sample pickup and handover monitoring records for the ShareBite Admin panel.
+ * Sample pickup and handover monitoring records for the FoodCircle Admin panel.
  * Exact street addresses are masked by default to protect donor privacy.
  */
 export const DEMO_ADMIN_PICKUPS = [

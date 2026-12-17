@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom'
+import ProtectedRoute from '../components/auth/ProtectedRoute.jsx'
 import { SavedDonationsProvider } from '../context'
 import DashboardLayout from '../layouts/DashboardLayout.jsx'
 import PublicLayout from '../layouts/PublicLayout.jsx'
@@ -58,6 +59,7 @@ export default function AppRoutes() {
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/privacy" element={<PrivacyPolicyPage />} />
@@ -75,115 +77,121 @@ export default function AppRoutes() {
       </Route>
 
       {/* Donor Dashboard Layout & Routes */}
-      <Route
-        path="/donor"
-        element={
-          <DashboardLayout
-            role="donor"
-            headerTitle="Welcome back, Donor!"
-            headerSubtitle="Manage your food donations, requests, and pickups"
-          />
-        }
-      >
-        <Route index element={<DonorDashboardPage />} />
-        <Route path="dashboard" element={<DonorDashboardPage />} />
-        <Route path="donate" element={<CreateDonationPage />} />
-        <Route path="donations" element={<MyDonationsPage />} />
-        <Route path="requests" element={<IncomingRequestsPage />} />
-        <Route path="pickups" element={<DonorPickupManagementPage />} />
-        <Route path="notifications" element={<DonorNotificationsPage />} />
-        <Route path="profile" element={<DonorProfileSettingsPage />} />
-        <Route path="settings" element={<DonorProfileSettingsPage />} />
+      <Route element={<ProtectedRoute allowedRoles={['donor']} />}>
         <Route
-          path="*"
+          path="/donor"
           element={
-            <RoutePlaceholderPage
-              eyebrow="404"
-              title="Donor Page Not Found"
-              description="The donor workspace page you requested could not be found."
-              backTo="/donor/dashboard"
-              backLabel="Back to Overview"
-              returnButtonLabel="Back to Donor Dashboard"
+            <DashboardLayout
+              role="donor"
+              headerTitle="Welcome back, Donor!"
+              headerSubtitle="Manage your food donations, requests, and pickups"
             />
           }
-        />
+        >
+          <Route index element={<DonorDashboardPage />} />
+          <Route path="dashboard" element={<DonorDashboardPage />} />
+          <Route path="donate" element={<CreateDonationPage />} />
+          <Route path="donations" element={<MyDonationsPage />} />
+          <Route path="requests" element={<IncomingRequestsPage />} />
+          <Route path="pickups" element={<DonorPickupManagementPage />} />
+          <Route path="notifications" element={<DonorNotificationsPage />} />
+          <Route path="profile" element={<DonorProfileSettingsPage />} />
+          <Route path="settings" element={<DonorProfileSettingsPage />} />
+          <Route
+            path="*"
+            element={
+              <RoutePlaceholderPage
+                eyebrow="404"
+                title="Donor Page Not Found"
+                description="The donor workspace page you requested could not be found."
+                backTo="/donor/dashboard"
+                backLabel="Back to Overview"
+                returnButtonLabel="Back to Donor Dashboard"
+              />
+            }
+          />
+        </Route>
       </Route>
 
       {/* Receiver Dashboard Layout & Routes */}
-      <Route
-        path="/receiver"
-        element={
-          <SavedDonationsProvider>
-            <DashboardLayout
-              role="receiver"
-              headerTitle="Welcome back!"
-              headerSubtitle="Discover nearby free food donations and coordinate pickups"
-              searchPlaceholder="Search your requests & pickups..."
-            />
-          </SavedDonationsProvider>
-        }
-      >
-        <Route index element={<ReceiverDashboardPage />} />
-        <Route path="dashboard" element={<ReceiverDashboardPage />} />
-        <Route path="discover" element={<FindFoodPage />} />
-        <Route path="requests" element={<MyRequestsPage />} />
-        <Route path="saved" element={<SavedDonationsPage />} />
-        <Route path="pickups" element={<ReceiverPickupManagementPage />} />
-        <Route path="requirements" element={<FoodRequirementsPage />} />
-        <Route path="notifications" element={<ReceiverNotificationsPage />} />
-        <Route path="profile" element={<ReceiverProfileSettingsPage />} />
-        <Route path="settings" element={<ReceiverProfileSettingsPage />} />
+      <Route element={<ProtectedRoute allowedRoles={['receiver']} requireApprovedReceiver />}>
         <Route
-          path="*"
+          path="/receiver"
           element={
-            <RoutePlaceholderPage
-              eyebrow="404"
-              title="Receiver Page Not Found"
-              description="The receiver workspace page you requested could not be found."
-              backTo="/receiver/dashboard"
-              backLabel="Back to Overview"
-              returnButtonLabel="Back to Receiver Dashboard"
-            />
+            <SavedDonationsProvider>
+              <DashboardLayout
+                role="receiver"
+                headerTitle="Welcome back!"
+                headerSubtitle="Discover nearby free food donations and coordinate pickups"
+                searchPlaceholder="Search your requests & pickups..."
+              />
+            </SavedDonationsProvider>
           }
-        />
+        >
+          <Route index element={<ReceiverDashboardPage />} />
+          <Route path="dashboard" element={<ReceiverDashboardPage />} />
+          <Route path="discover" element={<FindFoodPage />} />
+          <Route path="requests" element={<MyRequestsPage />} />
+          <Route path="saved" element={<SavedDonationsPage />} />
+          <Route path="pickups" element={<ReceiverPickupManagementPage />} />
+          <Route path="requirements" element={<FoodRequirementsPage />} />
+          <Route path="notifications" element={<ReceiverNotificationsPage />} />
+          <Route path="profile" element={<ReceiverProfileSettingsPage />} />
+          <Route path="settings" element={<ReceiverProfileSettingsPage />} />
+          <Route
+            path="*"
+            element={
+              <RoutePlaceholderPage
+                eyebrow="404"
+                title="Receiver Page Not Found"
+                description="The receiver workspace page you requested could not be found."
+                backTo="/receiver/dashboard"
+                backLabel="Back to Overview"
+                returnButtonLabel="Back to Receiver Dashboard"
+              />
+            }
+          />
+        </Route>
       </Route>
 
       {/* Admin Dashboard Layout & Routes */}
-      <Route
-        path="/admin"
-        element={
-          <DashboardLayout
-            role="admin"
-            headerTitle="Admin Dashboard"
-            headerSubtitle="Monitor food rescue activities and community operations (Demo Layout)"
-            searchPlaceholder="Search users, organizations, donations..."
-          />
-        }
-      >
-        <Route index element={<AdminDashboardPage />} />
-        <Route path="dashboard" element={<AdminDashboardPage />} />
-        <Route path="users" element={<UserManagementPage />} />
-        <Route path="organizations" element={<OrganizationManagementPage />} />
-        <Route path="donations" element={<DonationManagementPage />} />
-        <Route path="requests" element={<RequestManagementPage />} />
-        <Route path="pickups" element={<PickupMonitoringPage />} />
-        <Route path="analytics" element={<ReportsAnalyticsPage />} />
-        <Route path="notifications" element={<AdminNotificationsPage />} />
-        <Route path="profile" element={<AdminSettingsPage />} />
-        <Route path="settings" element={<AdminSettingsPage />} />
+      <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
         <Route
-          path="*"
+          path="/admin"
           element={
-            <RoutePlaceholderPage
-              eyebrow="404"
-              title="Admin Page Not Found"
-              description="The admin workspace page you requested could not be found."
-              backTo="/admin/dashboard"
-              backLabel="Back to Admin Overview"
-              returnButtonLabel="Back to Admin Dashboard"
+            <DashboardLayout
+              role="admin"
+              headerTitle="Admin Dashboard"
+              headerSubtitle="Monitor food rescue activities and community operations"
+              searchPlaceholder="Search users, organizations, donations..."
             />
           }
-        />
+        >
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="dashboard" element={<AdminDashboardPage />} />
+          <Route path="users" element={<UserManagementPage />} />
+          <Route path="organizations" element={<OrganizationManagementPage />} />
+          <Route path="donations" element={<DonationManagementPage />} />
+          <Route path="requests" element={<RequestManagementPage />} />
+          <Route path="pickups" element={<PickupMonitoringPage />} />
+          <Route path="analytics" element={<ReportsAnalyticsPage />} />
+          <Route path="notifications" element={<AdminNotificationsPage />} />
+          <Route path="profile" element={<AdminSettingsPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
+          <Route
+            path="*"
+            element={
+              <RoutePlaceholderPage
+                eyebrow="404"
+                title="Admin Page Not Found"
+                description="The admin workspace page you requested could not be found."
+                backTo="/admin/dashboard"
+                backLabel="Back to Admin Overview"
+                returnButtonLabel="Back to Admin Dashboard"
+              />
+            }
+          />
+        </Route>
       </Route>
     </Routes>
   )

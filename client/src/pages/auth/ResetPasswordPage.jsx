@@ -25,14 +25,14 @@ const PASSWORD_RULES = [
     test: (value) => /[A-Z]/.test(value),
   },
   {
+    id: 'lowercase',
+    label: 'At least one lowercase letter',
+    test: (value) => /[a-z]/.test(value),
+  },
+  {
     id: 'number',
     label: 'At least one number',
     test: (value) => /[0-9]/.test(value),
-  },
-  {
-    id: 'special',
-    label: 'At least one special character',
-    test: (value) => /[^A-Za-z0-9\s]/.test(value),
   },
 ]
 
@@ -44,7 +44,7 @@ const STRENGTH_LEVELS = [
 ]
 
 /**
- * Centered ShareBite Reset Password page with live strength feedback, validation, and honest demo state.
+ * Centered FoodCircle Reset Password page with live strength feedback, validation, and honest demo state.
  */
 export default function ResetPasswordPage() {
   const { token: paramToken } = useParams()
@@ -57,8 +57,9 @@ export default function ResetPasswordPage() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [errors, setErrors] = useState({})
   const [apiError, setApiError] = useState('')
+  const [successMessage, setSuccessMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isDemoComplete, setIsDemoComplete] = useState(false)
+  const [isComplete, setIsComplete] = useState(false)
 
   const ruleResults = PASSWORD_RULES.map((rule) => ({
     ...rule,
@@ -94,33 +95,33 @@ export default function ResetPasswordPage() {
 
     if (!validateForm()) return
 
-    if (import.meta.env.VITE_ENABLE_AUTH_API === 'true') {
-      if (!resetToken) {
-        setApiError(
-          'Missing or invalid password reset link. Please request a new reset link.',
-        )
-        return
-      }
-      setIsSubmitting(true)
-      try {
-        await resetPassword({ token: resetToken, password })
-        setPassword('')
-        setConfirmPassword('')
-        setIsDemoComplete(true)
-      } catch (err) {
-        setApiError(
-          err?.message || 'Unable to reset password right now. Please try again.',
-        )
-      } finally {
-        setIsSubmitting(false)
-      }
+    if (!resetToken) {
+      setApiError(
+        'Missing or invalid password reset link. Please request a new reset link.',
+      )
       return
     }
 
-    // Frontend demo completion: clears input state without persisting passwords anywhere
-    setPassword('')
-    setConfirmPassword('')
-    setIsDemoComplete(true)
+    setIsSubmitting(true)
+    try {
+      const response = await resetPassword({
+        token: resetToken,
+        newPassword: password,
+      })
+      setPassword('')
+      setConfirmPassword('')
+      setSuccessMessage(
+        response?.message ||
+          'Your password has been reset successfully. Please log in with your new password.',
+      )
+      setIsComplete(true)
+    } catch (err) {
+      setApiError(
+        err?.message || 'Unable to reset password right now. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   const clearFieldError = (field) => {
@@ -171,11 +172,11 @@ export default function ResetPasswordPage() {
             </svg>
           </div>
 
-          {isDemoComplete ? (
+          {isComplete ? (
             <div className="space-y-5 text-center animate-fade-up">
               <div className="flex justify-center">
-                <Badge variant="warning" size="sm">
-                  Frontend Demo Confirmation
+                <Badge variant="success" size="sm">
+                  Password Reset Complete
                 </Badge>
               </div>
 
@@ -185,33 +186,20 @@ export default function ResetPasswordPage() {
 
               <div className="space-y-2">
                 <h1 className="font-display-hand text-3xl font-bold text-brand-forest">
-                  Password Ready (Demo)
+                  Password Updated
                 </h1>
                 <p className="text-sm leading-6 text-brand-muted sm:text-base">
-                  Your new password passed all strength and confirmation checks in this{' '}
-                  <strong className="text-brand-text">frontend demo</strong>. No actual account password has been changed yet because the backend API is not connected.
+                  {successMessage}
                 </p>
               </div>
 
               <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:justify-center">
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsDemoComplete(false)
-                    setShowPassword(false)
-                    setShowConfirmPassword(false)
-                    setApiError('')
-                    setErrors({})
-                  }}
-                >
-                  Reset Form Again
-                </Button>
                 <Link
                   to="/login"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-primary px-5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary focus-visible:ring-offset-2"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-brand-primary px-6 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-forest focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-secondary focus-visible:ring-offset-2"
                 >
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  <span>Back to Login</span>
+                  <span>Proceed to Login</span>
                 </Link>
               </div>
             </div>
@@ -232,7 +220,7 @@ export default function ResetPasswordPage() {
                 </h1>
                 {!resetToken && (
                   <div className="rounded-xl border border-amber-200 bg-brand-yellow/60 px-3.5 py-2.5 text-xs text-brand-forest">
-                    Demo preview notice: No reset token was provided in the URL.{' '}
+                    No reset token was detected in this link.{' '}
                     <Link
                       to="/forgot-password"
                       className="font-semibold underline hover:text-brand-primary"
@@ -244,7 +232,7 @@ export default function ResetPasswordPage() {
                 )}
 
                 <p className="text-sm leading-6 text-brand-muted sm:text-base">
-                  Choose a strong new password to secure your ShareBite account.
+                  Choose a strong new password to secure your FoodCircle account.
                 </p>
               </div>
 

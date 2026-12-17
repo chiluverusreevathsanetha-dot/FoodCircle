@@ -60,7 +60,7 @@ const PRIORITY_BADGE_MAP = {
 }
 
 /**
- * ShareBite Admin Notifications Management page with alert filters, actions, and demo announcement composer.
+ * FoodCircle Admin Notifications Management page with alert filters, actions, and demo announcement composer.
  */
 export default function AdminNotificationsPage() {
   const navigate = useNavigate()

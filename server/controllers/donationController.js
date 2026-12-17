@@ -1,5 +1,6 @@
 const {
   validateCreateDonationPayload,
+  validateUpdateDonationPayload,
   validateMyDonationsQuery,
   validateNearbyDonationsQuery,
   validateDonationObjectId,
@@ -8,6 +9,7 @@ const {
 const {
   createDonationForDonor,
   listDonationsForDonor,
+  updateDonationForDonor,
   getDonationDetailsForViewer,
   browseNearbyDonations,
   cancelDonationForDonor,
@@ -115,9 +117,34 @@ async function cancelDonation(req, res, next) {
   }
 }
 
+/**
+ * PATCH /api/v1/donations/:id
+ * Updates an editable donor-owned donation without altering active reservation counts.
+ */
+async function updateDonation(req, res, next) {
+  try {
+    validateDonationObjectId(req.params.id)
+    const validatedPayload = validateUpdateDonationPayload(req.body)
+    const donation = await updateDonationForDonor(
+      req.params.id,
+      req.user._id,
+      validatedPayload,
+    )
+
+    return res.status(200).json({
+      success: true,
+      message: 'Donation updated successfully.',
+      donation,
+    })
+  } catch (error) {
+    return next(error)
+  }
+}
+
 module.exports = {
   createDonation,
   getMyDonations,
+  updateDonation,
   getNearbyDonations,
   getDonationById,
   cancelDonation,

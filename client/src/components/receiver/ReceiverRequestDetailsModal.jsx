@@ -1,5 +1,5 @@
 import {
-  Building2,
+  AlertCircle,
   Calendar,
   Clock,
   MapPin,
@@ -10,26 +10,29 @@ import {
 } from 'lucide-react'
 import { Badge, Button, Modal } from '../common'
 import {
-  CANCELLABLE_REQUEST_STATUSES,
-  PICKUP_ELIGIBLE_REQUEST_STATUSES,
-  RECEIVER_REQUEST_STATUS_VARIANT,
-} from '../../data/receiverRequestsData.js'
+  formatCategoryLabel,
+  formatFoodTypeLabel,
+  formatPickupWindow,
+  formatTransportLabel,
+  formatUnitLabel,
+  getDonationThumbnail,
+  getRequestStatusMeta,
+} from '../../services'
+import { formatDateTimeLabel } from '../../utils'
 
-function formatSubmittedDate(iso) {
-  if (!iso) return 'Unknown'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  })
+function getTransportDescription(pref) {
+  if (pref === 'donor_delivery') {
+    return 'The donor has arranged delivery to your organization.'
+  }
+  if (pref === 'receiver_collection') {
+    return 'Your organization arranges pickup from the donor’s pickup location.'
+  }
+  return 'Transportation will be coordinated with the donor.'
 }
 
 /**
- * Modal displaying complete receiver request details and read-only donor transportation arrangement.
+ * Modal displaying live receiver request details, authorization-aware pickup location,
+ * allocated vs requested quantity, and read-only donor transportation arrangement.
  */
 export default function ReceiverRequestDetailsModal({
   request,
@@ -40,15 +43,29 @@ export default function ReceiverRequestDetailsModal({
 }) {
   if (!request) return null
 
-  const canCancel = CANCELLABLE_REQUEST_STATUSES.has(request.status)
-  const canViewPickup = PICKUP_ELIGIBLE_REQUEST_STATUSES.has(request.status)
+  const donation = request.donation || {}
+  const unitLabel = formatUnitLabel(donation.unit)
+  const statusMeta = getRequestStatusMeta(
+    request.status,
+    request.requestedQuantity,
+    request.approvedQuantity,
+  )
+
+  const canCancel =
+    ['pending', 'approved'].includes(request.status) &&
+    !['in_progress', 'picked_up', 'handed_over'].includes(request.pickupStatus)
+
+  const canViewPickup = ['approved', 'completed'].includes(request.status)
+  const hasExactPickup = Boolean(
+    donation.pickupAddress && !donation.pickupAddressProtected,
+  )
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={request.donationName}
-      description="Demo request details — no real reservation is created in this frontend preview."
+      title={donation.foodName || 'Food Request Details'}
+      description="Live request details, allocation status, and donor coordination schedule."
       size="lg"
       footer={
         <>
@@ -74,7 +91,7 @@ export default function ReceiverRequestDetailsModal({
                 onViewPickup(request)
               }}
             >
-              View Pickup Details
+              Go to Pickup Management
             </Button>
           )}
         </>
@@ -83,98 +100,130 @@ export default function ReceiverRequestDetailsModal({
       <div className="space-y-5">
         <div className="overflow-hidden rounded-2xl border border-brand-border">
           <img
-            src={request.image}
-            alt={request.alt || request.donationName}
+            src={getDonationThumbnail(donation)}
+            alt={donation.foodName || 'Food donation'}
             className="aspect-16/9 w-full object-cover"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant={RECEIVER_REQUEST_STATUS_VARIANT[request.status] || 'neutral'}
-            dot
-          >
-            {request.status}
+          <Badge variant={statusMeta.badgeVariant} dot>
+            {statusMeta.label}
           </Badge>
-          <Badge variant="neutral">{request.category}</Badge>
-          <Badge variant="primary">FREE FOOD DONATION</Badge>
+          {donation.category && (
+            <Badge variant="neutral">
+              {formatCategoryLabel(donation.category)}
+            </Badge>
+          )}
+          {donation.foodType && (
+            <Badge variant="primary">
+              {formatFoodTypeLabel(donation.foodType)}
+            </Badge>
+          )}
         </div>
 
-        <p className="text-sm leading-6 text-brand-muted">
-          {request.description}
-        </p>
+        {request.status === 'approved' && (
+          <div className="flex items-start gap-2.5 rounded-2xl border border-brand-primary/25 bg-brand-sage/45 px-4 py-3 text-xs font-medium text-brand-forest sm:text-sm">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+            <span>
+              Your request is approved for{' '}
+              <strong>
+                {request.approvedQuantity} {unitLabel}
+              </strong>
+              . Exact pickup details are now unlocked below.
+            </span>
+          </div>
+        )}
 
         <div className="grid gap-3 rounded-2xl border border-brand-border bg-brand-cream/65 p-4 text-xs sm:grid-cols-2 sm:text-sm">
           <div className="flex items-center gap-2">
-            <Building2 className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+            <Package className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Donor:</strong> {request.donorName} ({request.donorType})
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
-            <span>
-              <strong>Approx. Location:</strong> {request.approximateLocation}
+              <strong>Requested Quantity:</strong> {request.requestedQuantity}{' '}
+              {unitLabel}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <Package className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Requested:</strong> {request.requestedQuantity}{' '}
-              {request.quantityUnit}
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Package className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
-            <span>
-              <strong>Allocated:</strong>{' '}
-              {request.allocatedQuantity !== null
-                ? `${request.allocatedQuantity} ${request.quantityUnit}`
+              <strong>Allocated Quantity:</strong>{' '}
+              {request.approvedQuantity > 0
+                ? `${request.approvedQuantity} ${unitLabel}`
                 : 'Not allocated yet'}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Beneficiaries:</strong> {request.beneficiaries} people
+              <strong>Beneficiaries:</strong> {request.beneficiaryCount} people
             </span>
           </div>
           <div className="flex items-center gap-2">
             <Clock className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Pickup Schedule:</strong> {request.preferredPickupTime}
+              <strong>Preferred Pickup:</strong>{' '}
+              {formatDateTimeLabel(request.preferredPickupTime)}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 sm:col-span-2">
+            <MapPin className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+            <span>
+              <strong>
+                {hasExactPickup ? 'Confirmed Pickup Address:' : 'Approx. Location:'}
+              </strong>{' '}
+              {hasExactPickup
+                ? donation.pickupAddress
+                : donation.approximateLocation || 'Approximate area shared after approval'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 sm:col-span-2">
+            <Clock className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+            <span>
+              <strong>Donor Pickup Window:</strong>{' '}
+              {formatPickupWindow(
+                donation.pickupStartTime,
+                donation.pickupEndTime,
+              )}
             </span>
           </div>
           <div className="flex items-center gap-2 sm:col-span-2">
             <Calendar className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Submitted:</strong> {formatSubmittedDate(request.submittedAt)}
+              <strong>Submitted:</strong>{' '}
+              {formatDateTimeLabel(request.createdAt)} ·{' '}
+              <strong>Safety Deadline:</strong>{' '}
+              {formatDateTimeLabel(donation.safetyDeadline)}
             </span>
           </div>
-          <div className="flex items-start gap-2 sm:col-span-2 rounded-xl border border-brand-primary/20 bg-brand-sage/45 px-3 py-2.5">
+          <div className="flex items-start gap-2 rounded-xl border border-brand-primary/20 bg-brand-sage/45 px-3 py-2.5 sm:col-span-2">
             <Truck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong>Transportation Arrangement (Set by Donor):</strong>{' '}
-              {request.transportationArrangement}
+              <strong>Transportation Arrangement (Donor Set · Read-Only):</strong>{' '}
+              {formatTransportLabel(donation.transportationPreference)}
               <span className="mt-0.5 block text-xs text-brand-muted">
-                {request.transportationArrangement === 'Donor will deliver'
-                  ? 'The donor has arranged delivery to your organization.'
-                  : request.transportationArrangement === 'Receiver will collect'
-                    ? 'Your organization arranges pickup from the donor’s approximate area.'
-                    : 'Transportation will be coordinated with the donor.'}
+                {getTransportDescription(donation.transportationPreference)}
               </span>
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-brand-border bg-white p-4 text-sm">
+        <div className="space-y-2 rounded-2xl border border-brand-border bg-white p-4 text-sm">
           <p className="flex items-start gap-2 text-brand-muted">
             <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
             <span>
-              <strong className="text-brand-text">Additional Message:</strong>{' '}
-              {request.additionalMessage || 'No additional message added.'}
+              <strong className="text-brand-text">Your Message:</strong>{' '}
+              {request.message || 'No additional message added.'}
             </span>
           </p>
+          {request.pickupNotes && (
+            <p className="flex items-start gap-2 border-t border-brand-border/70 pt-2 text-brand-muted">
+              <MessageSquare className="mt-0.5 h-4 w-4 shrink-0 text-brand-forest" aria-hidden="true" />
+              <span>
+                <strong className="text-brand-text">Decision / Pickup Notes:</strong>{' '}
+                {request.pickupNotes}
+              </span>
+            </p>
+          )}
         </div>
       </div>
     </Modal>

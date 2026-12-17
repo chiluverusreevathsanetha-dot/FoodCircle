@@ -46,7 +46,7 @@ const PICKUP_STATUS_BADGE = {
 }
 
 /**
- * ShareBite Admin Pickup Monitoring page using sample data inside Admin Dashboard Layout.
+ * FoodCircle Admin Pickup Monitoring page using sample data inside Admin Dashboard Layout.
  */
 export default function PickupMonitoringPage() {
   const navigate = useNavigate()

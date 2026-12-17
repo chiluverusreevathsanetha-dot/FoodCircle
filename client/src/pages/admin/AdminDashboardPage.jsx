@@ -23,7 +23,7 @@ import {
 } from '../../data/adminDashboardData.js'
 
 /**
- * Main ShareBite Admin Dashboard overview page using sample data only.
+ * Main FoodCircle Admin Dashboard overview page using sample data only.
  */
 export default function AdminDashboardPage() {
   const navigate = useNavigate()
@@ -44,11 +44,11 @@ export default function AdminDashboardPage() {
             </div>
 
             <h2 className="font-display-hand text-3xl font-bold text-brand-forest sm:text-4xl">
-              Welcome to ShareBite Administration
+              Welcome to FoodCircle Administration
             </h2>
 
             <p className="text-sm leading-6 text-brand-muted sm:text-base">
-              Monitor food rescue activities and manage the ShareBite community.
+              Monitor food rescue activities and manage the FoodCircle community.
             </p>
           </div>
 

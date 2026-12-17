@@ -56,7 +56,7 @@ const SOCIAL_ITEMS = [
 ]
 
 /**
- * Forest-green community-focused footer for ShareBite public pages.
+ * Forest-green community-focused footer for FoodCircle public pages.
  */
 export default function PublicFooter({ onNavigate }) {
   const handleLinkClick = (event, path) => {
@@ -113,7 +113,7 @@ export default function PublicFooter({ onNavigate }) {
             />
 
             <p className="text-sm font-semibold text-brand-yellow">
-              Rescue Food. Connect Communities. Reduce Waste.
+              Rescue Food. Share Hope. Build a Better Circle.
             </p>
 
             <p className="max-w-xs text-sm leading-6 text-brand-sage/85">
@@ -178,7 +178,7 @@ export default function PublicFooter({ onNavigate }) {
                 </span>
               </div>
               <p className="text-xs leading-5 text-brand-sage/90">
-                contact@sharebite.example
+                contact@foodcircle.example
               </p>
               <p className="text-[11px] text-brand-sage/70">
                 Placeholder until official email is finalized.
@@ -210,7 +210,7 @@ export default function PublicFooter({ onNavigate }) {
 
         {/* Bottom Bar */}
         <div className="mt-10 flex flex-col gap-3 border-t border-white/15 pt-6 text-xs text-brand-sage/85 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 ShareBite. All rights reserved.</p>
+          <p>© 2026 FoodCircle. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-5">
             {LEGAL_LINKS.map((item) => (
               <a

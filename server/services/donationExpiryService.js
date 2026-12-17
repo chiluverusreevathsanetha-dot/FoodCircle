@@ -1,7 +1,7 @@
 const Donation = require('../models/Donation')
 const Request = require('../models/Request')
 const PickupEvent = require('../models/PickupEvent')
-const Notification = require('../models/Notification')
+const { notifyBatchSafe } = require('./notificationService')
 const { runWithOptionalTransaction } = require('../utils/transactionHelper')
 
 const EXPIRABLE_DONATION_STATUSES = [
@@ -12,7 +12,7 @@ const EXPIRABLE_DONATION_STATUSES = [
 ]
 
 const DEFAULT_EXPIRY_INTERVAL_MS = 60 * 1000
-const SCHEDULER_KEY = '__sharebiteDonationExpiryScheduler'
+const SCHEDULER_KEY = '__foodcircleDonationExpiryScheduler'
 
 function getSchedulerRegistry() {
   if (!globalThis[SCHEDULER_KEY]) {
@@ -30,7 +30,7 @@ function getSchedulerRegistry() {
  * and inserts non-duplicated persistent notifications for affected donors and receivers.
  */
 async function expireSingleDonation(donationId, now = new Date()) {
-  return runWithOptionalTransaction(async (session) => {
+  const txOutcome = await runWithOptionalTransaction(async (session) => {
     const existing = await Donation.findOne({
       _id: donationId,
       status: { $in: EXPIRABLE_DONATION_STATUSES },
@@ -116,8 +116,7 @@ async function expireSingleDonation(donationId, now = new Date()) {
         type: 'donation_expired',
         relatedDonation: claimedDonation._id,
         relatedRequest: null,
-        isRead: false,
-        readAt: null,
+        eventKey: `donation_expired:${claimedDonation._id}:${claimedDonation.donor}`,
       })
     }
 
@@ -134,14 +133,7 @@ async function expireSingleDonation(donationId, now = new Date()) {
         type: 'donation_expired',
         relatedDonation: claimedDonation._id,
         relatedRequest: reqDoc._id,
-        isRead: false,
-        readAt: null,
-      })
-    }
-
-    if (notificationsToCreate.length > 0) {
-      await Notification.insertMany(notificationsToCreate, {
-        session: session || undefined,
+        eventKey: `donation_expired:${claimedDonation._id}:${receiverIdStr}`,
       })
     }
 
@@ -150,9 +142,57 @@ async function expireSingleDonation(donationId, now = new Date()) {
       previousStatus,
       expiredRequestsCount: affectedRequestIds.length,
       failedPickupsCount: pickupUpdateResult.modifiedCount || 0,
-      notificationsCreated: notificationsToCreate.length,
+      notificationsToCreate,
     }
   })
+
+  if (!txOutcome) {
+    return null
+  }
+
+  const notifyResult = await notifyBatchSafe(txOutcome.notificationsToCreate)
+  return {
+    donationId: txOutcome.donationId,
+    previousStatus: txOutcome.previousStatus,
+    expiredRequestsCount: txOutcome.expiredRequestsCount,
+    failedPickupsCount: txOutcome.failedPickupsCount,
+    notificationsCreated: notifyResult.createdCount,
+  }
+}
+
+/**
+ * Alerts donors once when active donations approach their food safety deadline.
+ */
+async function processExpiringSoonDonations({
+  now = new Date(),
+  withinMinutes = 60,
+  batchSize = 50,
+} = {}) {
+  const cutoff = new Date(now.getTime() + withinMinutes * 60 * 1000)
+  const candidates = await Donation.find({
+    status: { $in: ['available', 'partially_reserved', 'reserved'] },
+    safetyDeadline: { $gt: now, $lte: cutoff },
+  })
+    .select('_id donor foodName safetyDeadline')
+    .limit(batchSize)
+    .lean()
+
+  if (candidates.length === 0) {
+    return { notificationsCreated: 0 }
+  }
+
+  const notifications = candidates.map((doc) => ({
+    recipient: doc.donor,
+    title: 'Food Donation Approaching Safety Deadline',
+    message: `Your donation "${doc.foodName}" is approaching its food safety deadline. Coordinate remaining handovers promptly.`,
+    type: 'donation_expiring',
+    relatedDonation: doc._id,
+    relatedRequest: null,
+    eventKey: `donation_expiring:${doc._id}:${doc.donor}`,
+  }))
+
+  const outcome = await notifyBatchSafe(notifications)
+  return { notificationsCreated: outcome.createdCount }
 }
 
 /**
@@ -223,9 +263,11 @@ function startDonationExpiryScheduler(intervalMs = DEFAULT_EXPIRY_INTERVAL_MS) {
 
   registry.intervalMs = safeInterval
   registry.timer = setInterval(() => {
-    processExpiredDonations().catch((error) => {
-      console.error('Donation expiry scheduler error:', error.message)
-    })
+    processExpiredDonations()
+      .then(() => processExpiringSoonDonations())
+      .catch((error) => {
+        console.error('Donation expiry scheduler error:', error.message)
+      })
   }, safeInterval)
 
   if (typeof registry.timer.unref === 'function') {
@@ -250,6 +292,7 @@ module.exports = {
   EXPIRABLE_DONATION_STATUSES,
   expireSingleDonation,
   processExpiredDonations,
+  processExpiringSoonDonations,
   startDonationExpiryScheduler,
   stopDonationExpiryScheduler,
 }

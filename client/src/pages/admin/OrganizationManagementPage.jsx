@@ -51,7 +51,7 @@ const ACTION_OUTCOME_MAP = {
 }
 
 /**
- * ShareBite Admin Organization Management page using sample data inside Admin Dashboard Layout.
+ * FoodCircle Admin Organization Management page using sample data inside Admin Dashboard Layout.
  */
 export default function OrganizationManagementPage() {
   const navigate = useNavigate()
@@ -153,7 +153,7 @@ export default function OrganizationManagementPage() {
       <PageHeading
         eyebrow="Admin Workspace"
         title="Organization Management"
-        subtitle="Review and manage organizations registered on ShareBite."
+        subtitle="Review and manage organizations registered on FoodCircle."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
         actions={

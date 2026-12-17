@@ -4,11 +4,14 @@ import {
   AlertCircle,
   CheckCircle2,
   Clock,
+  Compass,
   Eye,
   ImagePlus,
   Leaf,
+  Link2,
   MapPin,
   Package,
+  Plus,
   RefreshCw,
   Save,
   Send,
@@ -29,14 +32,21 @@ import {
 import {
   ALLOWED_IMAGE_TYPES,
   CONTACT_PREFERENCE_OPTIONS,
-  DIETARY_TYPE_OPTIONS,
-  FOOD_CATEGORY_OPTIONS,
   MAX_DONATION_IMAGES,
   MAX_IMAGE_SIZE_BYTES,
-  QUANTITY_UNIT_OPTIONS,
   STORAGE_CONDITION_OPTIONS,
-  TRANSPORT_PREFERENCE_OPTIONS,
 } from '../../data/donationFormOptions.js'
+import {
+  createDonation,
+  DONATION_CATEGORY_API_OPTIONS,
+  DONATION_FOOD_TYPE_API_OPTIONS,
+  DONATION_TRANSPORT_API_OPTIONS,
+  DONATION_UNIT_API_OPTIONS,
+  formatCategoryLabel,
+  formatFoodTypeLabel,
+  formatTransportLabel,
+  formatUnitLabel,
+} from '../../services'
 import { formatDateTimeLabel, validateDonationForm } from '../../utils'
 
 const INITIAL_FORM = {
@@ -44,34 +54,48 @@ const INITIAL_FORM = {
   foodCategory: '',
   foodDescription: '',
   quantity: '',
-  quantityUnit: 'Meals',
+  quantityUnit: 'plates',
   preparationDateTime: '',
   ingredients: '',
   allergens: '',
   storageConditions: '',
-  dietaryType: 'Vegetarian',
+  dietaryType: 'vegetarian',
   pickupLocation: '',
+  latitude: '',
+  longitude: '',
   availableFrom: '',
   availableUntil: '',
   safeConsumptionDeadline: '',
   foodSafetyDeadline: '',
-  transportationPreference: 'Receiver will collect',
+  transportationPreference: 'receiver_collection',
   specialInstructions: '',
   contactPreference: 'In-app coordination',
 }
 
+function isValidHttpUrl(raw) {
+  try {
+    const parsed = new URL(raw)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 /**
- * Create a Food Donation form inside the ShareBite Donor Dashboard Layout.
+ * Create a Food Donation page integrated with POST /api/v1/donations.
  */
 export default function CreateDonationPage() {
   const navigate = useNavigate()
 
   const [form, setForm] = useState(INITIAL_FORM)
   const [images, setImages] = useState([])
+  const [imageUrlInput, setImageUrlInput] = useState('')
+  const [imageUrls, setImageUrls] = useState([])
   const [imageError, setImageError] = useState('')
   const [errors, setErrors] = useState({})
   const [statusBanner, setStatusBanner] = useState(null)
   const [previewOpen, setPreviewOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   const addInputRef = useRef(null)
   const replaceInputRef = useRef(null)
@@ -93,6 +117,9 @@ export default function CreateDonationPage() {
     if (errors[field]) {
       setErrors((prev) => ({ ...prev, [field]: '' }))
     }
+    if (errors.coordinates && (field === 'latitude' || field === 'longitude')) {
+      setErrors((prev) => ({ ...prev, coordinates: '' }))
+    }
     if (statusBanner) {
       setStatusBanner(null)
     }
@@ -100,7 +127,7 @@ export default function CreateDonationPage() {
 
   const validateImageFile = (file) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      return `"${file.name}" is not supported. Please upload JPG, PNG, or WebP images.`
+      return `"${file.name}" is not supported. Please select JPG, PNG, or WebP images.`
     }
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
       return `"${file.name}" exceeds the 5 MB size limit.`
@@ -116,7 +143,7 @@ export default function CreateDonationPage() {
     setImageError('')
     const remainingSlots = MAX_DONATION_IMAGES - images.length
     if (remainingSlots <= 0) {
-      setImageError(`You can attach up to ${MAX_DONATION_IMAGES} food photographs.`)
+      setImageError(`You can preview up to ${MAX_DONATION_IMAGES} local photographs.`)
       return
     }
 
@@ -134,12 +161,6 @@ export default function CreateDonationPage() {
         sizeKb: Math.round(file.size / 1024),
         previewUrl: URL.createObjectURL(file),
       })
-    }
-
-    if (files.length > remainingSlots) {
-      setImageError(
-        `Only ${MAX_DONATION_IMAGES} images are allowed; extra files were skipped.`,
-      )
     }
 
     if (accepted.length > 0) {
@@ -193,41 +214,181 @@ export default function CreateDonationPage() {
     })
   }
 
-  const handleSaveDraft = () => {
-    setErrors({})
-    setStatusBanner({
-      type: 'draft',
-      title: 'Draft saved for this session (Demo)',
-      message:
-        'Your donation draft is held in local page state for preview. Backend draft persistence is not connected yet.',
-    })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const handleAddImageUrl = () => {
+    const trimmed = imageUrlInput.trim()
+    setImageError('')
+    if (!trimmed) return
+
+    if (!isValidHttpUrl(trimmed)) {
+      setImageError('Please enter a valid http:// or https:// image URL.')
+      return
+    }
+    if (imageUrls.length >= 10) {
+      setImageError('You can attach up to 10 image URLs.')
+      return
+    }
+    if (imageUrls.includes(trimmed)) {
+      setImageError('This image URL is already added.')
+      return
+    }
+
+    setImageUrls((prev) => [...prev, trimmed])
+    setImageUrlInput('')
   }
 
-  const handlePublish = (event) => {
-    event.preventDefault()
-    const validationErrors = validateDonationForm(form)
+  const handleRemoveImageUrl = (index) => {
+    setImageUrls((prev) => prev.filter((_, idx) => idx !== index))
+  }
 
+  const handleUseCurrentCoordinates = () => {
+    if (!navigator.geolocation) {
+      setErrors((prev) => ({
+        ...prev,
+        coordinates: 'Geolocation is not supported by your browser.',
+      }))
+      return
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        updateField('latitude', position.coords.latitude.toFixed(6))
+        updateField('longitude', position.coords.longitude.toFixed(6))
+      },
+      () => {
+        setErrors((prev) => ({
+          ...prev,
+          coordinates:
+            'Unable to retrieve your current coordinates. You can enter them manually or leave them blank.',
+        }))
+      },
+    )
+  }
+
+  const buildBackendPayload = (actionMode) => {
+    const combinedDescription = form.specialInstructions.trim()
+      ? `${form.foodDescription.trim()}\n\nSpecial instructions: ${form.specialInstructions.trim()}`
+      : form.foodDescription.trim()
+
+    const allergens = form.allergens
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+
+    const payload = {
+      foodName: form.foodName.trim(),
+      category: form.foodCategory,
+      description: combinedDescription.slice(0, 1500),
+      quantity: Number(form.quantity),
+      unit: form.quantityUnit,
+      images: imageUrls,
+      foodType: form.dietaryType,
+      ingredients: form.ingredients.trim(),
+      allergens,
+      storageInstructions: form.storageConditions,
+      preparedAt: new Date(form.preparationDateTime).toISOString(),
+      safetyDeadline: new Date(form.foodSafetyDeadline).toISOString(),
+      pickupAddress: form.pickupLocation.trim(),
+      pickupStartTime: new Date(form.availableFrom).toISOString(),
+      pickupEndTime: new Date(form.availableUntil).toISOString(),
+      transportationPreference: form.transportationPreference,
+      action: actionMode,
+    }
+
+    if (form.latitude && form.longitude) {
+      payload.location = {
+        type: 'Point',
+        coordinates: [Number(form.longitude), Number(form.latitude)],
+      }
+    }
+
+    return payload
+  }
+
+  const submitToBackend = async (actionMode) => {
+    if (isSubmitting) return
+
+    const validationErrors = validateDonationForm(form, { mode: actionMode })
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors)
       setStatusBanner({
         type: 'error',
         title: 'Please review the highlighted fields',
         message:
-          'Some required details, quantities, or safety deadline checks need your attention before publishing.',
+          'Some required details, quantities, or safety deadline checks need your attention before submitting.',
       })
       window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
 
     setErrors({})
-    setStatusBanner({
-      type: 'demo-published',
-      title: 'Donation validated (Demo only — not yet published)',
-      message:
-        'All food details and safety deadline checks passed frontend validation. Publishing is not connected to the ShareBite backend API yet.',
-    })
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setIsSubmitting(true)
+    try {
+      const payload = buildBackendPayload(actionMode)
+      const response = await createDonation(payload)
+
+      imageUrlsRef.current.forEach((url) => URL.revokeObjectURL(url))
+      setImages([])
+      setImageUrls([])
+      setImageUrlInput('')
+      setForm(INITIAL_FORM)
+
+      setStatusBanner({
+        type: actionMode === 'draft' ? 'draft' : 'published',
+        title:
+          actionMode === 'draft'
+            ? 'Donation Draft Saved'
+            : 'Donation Published',
+        message:
+          response?.message ||
+          (actionMode === 'draft'
+            ? 'Your draft donation has been saved to your account.'
+            : 'Your food donation is now live for nearby verified receivers.'),
+        createdId: response?.donation?.id || null,
+      })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (error) {
+      if (Array.isArray(error?.errors) && error.errors.length > 0) {
+        const mapped = {}
+        const backendToFormField = {
+          category: 'foodCategory',
+          description: 'foodDescription',
+          unit: 'quantityUnit',
+          preparedAt: 'preparationDateTime',
+          safetyDeadline: 'foodSafetyDeadline',
+          pickupAddress: 'pickupLocation',
+          pickupStartTime: 'availableFrom',
+          pickupEndTime: 'availableUntil',
+          foodType: 'dietaryType',
+          location: 'coordinates',
+        }
+        error.errors.forEach((item) => {
+          if (item?.field && item?.message) {
+            const targetKey = backendToFormField[item.field] || item.field
+            if (!mapped[targetKey]) mapped[targetKey] = item.message
+          }
+        })
+        if (Object.keys(mapped).length > 0) {
+          setErrors((prev) => ({ ...prev, ...mapped }))
+        }
+      }
+
+      setStatusBanner({
+        type: 'error',
+        title: 'Unable to save donation',
+        message:
+          error?.message ||
+          'Could not submit your donation right now. Please try again.',
+      })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleSaveDraft = () => submitToBackend('draft')
+  const handlePublish = (event) => {
+    event?.preventDefault?.()
+    submitToBackend('publish')
   }
 
   return (
@@ -248,25 +409,37 @@ export default function CreateDonationPage() {
       {statusBanner && (
         <div
           role="alert"
-          className={`flex items-start gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
+          className={`flex flex-wrap items-start justify-between gap-3 rounded-2xl border px-4 py-3.5 text-sm ${
             statusBanner.type === 'error'
               ? 'border-red-300 bg-red-50 text-red-800'
-              : statusBanner.type === 'demo-published'
+              : statusBanner.type === 'published'
                 ? 'border-brand-primary/35 bg-brand-sage/75 text-brand-forest'
                 : 'border-brand-forest/20 bg-brand-yellow/65 text-brand-forest'
           }`}
         >
-          {statusBanner.type === 'error' ? (
-            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          ) : (
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-          )}
-          <div>
-            <p className="font-bold">{statusBanner.title}</p>
-            <p className="mt-0.5 text-xs sm:text-sm opacity-90">
-              {statusBanner.message}
-            </p>
+          <div className="flex items-start gap-3">
+            {statusBanner.type === 'error' ? (
+              <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            ) : (
+              <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
+            <div>
+              <p className="font-bold">{statusBanner.title}</p>
+              <p className="mt-0.5 text-xs sm:text-sm opacity-90">
+                {statusBanner.message}
+              </p>
+            </div>
           </div>
+
+          {statusBanner.type !== 'error' && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigate('/donor/donations')}
+            >
+              View My Donations
+            </Button>
+          )}
         </div>
       )}
 
@@ -292,7 +465,7 @@ export default function CreateDonationPage() {
               placeholder="Select food category"
               value={form.foodCategory}
               onChange={(event) => updateField('foodCategory', event.target.value)}
-              options={FOOD_CATEGORY_OPTIONS}
+              options={DONATION_CATEGORY_API_OPTIONS}
               error={errors.foodCategory}
             />
 
@@ -329,7 +502,7 @@ export default function CreateDonationPage() {
               required
               value={form.quantityUnit}
               onChange={(event) => updateField('quantityUnit', event.target.value)}
-              options={QUANTITY_UNIT_OPTIONS}
+              options={DONATION_UNIT_API_OPTIONS}
               error={errors.quantityUnit}
             />
           </div>
@@ -337,10 +510,57 @@ export default function CreateDonationPage() {
 
         {/* 2. FOOD IMAGE */}
         <Card
-          title="2. Food Image"
-          subtitle="Upload clear photos of the packaged or prepared food."
+          title="2. Food Images"
+          subtitle="Attach verified http(s) photo URLs or preview local photos before publishing."
         >
           <div className="space-y-4">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <Input
+                  label="Food Photo URL (optional)"
+                  type="url"
+                  placeholder="https://example.com/photos/food-donation.jpg"
+                  value={imageUrlInput}
+                  onChange={(event) => {
+                    setImageUrlInput(event.target.value)
+                    if (imageError) setImageError('')
+                  }}
+                  leftIcon={<Link2 className="h-4 w-4" aria-hidden="true" />}
+                  hint="Public http(s) image URLs are saved with your donation listing."
+                />
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                leftIcon={<Plus className="h-4 w-4" />}
+                onClick={handleAddImageUrl}
+              >
+                Add URL
+              </Button>
+            </div>
+
+            {imageUrls.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {imageUrls.map((url, idx) => (
+                  <span
+                    key={url}
+                    className="inline-flex items-center gap-2 rounded-full border border-brand-border bg-brand-cream px-3 py-1 text-xs text-brand-forest"
+                  >
+                    <span className="max-w-xs truncate">{url}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImageUrl(idx)}
+                      aria-label={`Remove URL ${idx + 1}`}
+                      className="text-red-600 hover:text-red-800 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
+
             <input
               ref={addInputRef}
               type="file"
@@ -357,26 +577,26 @@ export default function CreateDonationPage() {
               className="hidden"
             />
 
-            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-border bg-brand-cream/55 px-6 py-8 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-sage text-brand-forest">
-                <ImagePlus className="h-6 w-6" aria-hidden="true" />
+            <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-border bg-brand-cream/55 px-6 py-6 text-center">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-brand-sage text-brand-forest">
+                <ImagePlus className="h-5 w-5" aria-hidden="true" />
               </span>
-              <p className="mt-3 text-sm font-semibold text-brand-text">
-                Add food photographs ({images.length}/{MAX_DONATION_IMAGES})
+              <p className="mt-2.5 text-sm font-semibold text-brand-text">
+                Local photo preview ({images.length}/{MAX_DONATION_IMAGES})
               </p>
               <p className="mt-1 text-xs text-brand-muted">
-                Supported formats: JPG, PNG, WebP · Maximum 5 MB per photo
+                Note: Binary file upload storage is not enabled yet — only http(s) URLs above are submitted to the server.
               </p>
               <Button
                 type="button"
-                variant="secondary"
+                variant="outline"
                 size="sm"
-                className="mt-4"
+                className="mt-3"
                 leftIcon={<ImagePlus className="h-4 w-4" />}
                 onClick={() => addInputRef.current?.click()}
                 disabled={images.length >= MAX_DONATION_IMAGES}
               >
-                Upload Food Photos
+                Preview Local Photos
               </Button>
             </div>
 
@@ -395,7 +615,7 @@ export default function CreateDonationPage() {
                   >
                     <img
                       src={item.previewUrl}
-                      alt={`Uploaded food preview ${index + 1}`}
+                      alt={`Local food preview ${index + 1}`}
                       className="aspect-4/3 w-full object-cover"
                     />
                     <div className="p-3 space-y-2">
@@ -403,7 +623,7 @@ export default function CreateDonationPage() {
                         {item.name}
                       </p>
                       <p className="text-[11px] text-brand-muted">
-                        {item.sizeKb} KB
+                        {item.sizeKb} KB (preview only)
                       </p>
                       <div className="flex items-center gap-2 pt-1">
                         <Button
@@ -473,23 +693,23 @@ export default function CreateDonationPage() {
             />
 
             <Input
-              label="Allergens"
-              placeholder="e.g. Dairy, nuts, gluten, or None known"
+              label="Allergens (comma-separated)"
+              placeholder="e.g. Dairy, Nuts, Gluten"
               value={form.allergens}
               onChange={(event) => updateField('allergens', event.target.value)}
-              hint="Flag common allergens clearly for safe distribution."
+              hint="Separate multiple allergens with commas; leave empty if none."
             />
 
             <div className="sm:col-span-2 space-y-2">
               <span className="block text-sm font-medium text-brand-text">
-                Vegetarian / Non-Vegetarian <span className="text-red-600">*</span>
+                Dietary Classification <span className="text-red-600">*</span>
               </span>
               <div
                 role="radiogroup"
-                aria-label="Vegetarian or Non-Vegetarian"
+                aria-label="Dietary classification"
                 className="flex flex-wrap gap-3"
               >
-                {DIETARY_TYPE_OPTIONS.map((option) => {
+                {DONATION_FOOD_TYPE_API_OPTIONS.map((option) => {
                   const selected = form.dietaryType === option.value
                   return (
                     <button
@@ -506,7 +726,7 @@ export default function CreateDonationPage() {
                     >
                       <span
                         className={`h-2.5 w-2.5 rounded-full ${
-                          option.value === 'Vegetarian'
+                          option.value === 'vegetarian' || option.value === 'vegan'
                             ? 'bg-brand-primary'
                             : 'bg-amber-600'
                         }`}
@@ -529,12 +749,12 @@ export default function CreateDonationPage() {
         {/* 4. PICKUP DETAILS */}
         <Card
           title="4. Pickup Details"
-          subtitle="Set pickup location, timing window, safety deadlines, and transportation preference."
+          subtitle="Set pickup address, optional coordinates, timing window, safety deadlines, and transportation preference."
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <Input
-                label="Pickup Location"
+                label="Pickup Location / Full Address"
                 required
                 placeholder="e.g. Indiranagar 12th Main, Bengaluru"
                 value={form.pickupLocation}
@@ -545,6 +765,40 @@ export default function CreateDonationPage() {
                 leftIcon={<MapPin className="h-4 w-4" aria-hidden="true" />}
               />
             </div>
+
+            <Input
+              label="Latitude (Optional, for distance matching)"
+              type="number"
+              step="any"
+              placeholder="e.g. 12.9716"
+              value={form.latitude}
+              onChange={(event) => updateField('latitude', event.target.value)}
+            />
+
+            <div className="space-y-1.5">
+              <Input
+                label="Longitude (Optional)"
+                type="number"
+                step="any"
+                placeholder="e.g. 77.5946"
+                value={form.longitude}
+                onChange={(event) => updateField('longitude', event.target.value)}
+              />
+              <button
+                type="button"
+                onClick={handleUseCurrentCoordinates}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-primary hover:underline cursor-pointer"
+              >
+                <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Fill with current browser location</span>
+              </button>
+            </div>
+
+            {errors.coordinates && (
+              <p className="sm:col-span-2 text-xs font-medium text-red-600" role="alert">
+                {errors.coordinates}
+              </p>
+            )}
 
             <Input
               label="Available From"
@@ -604,7 +858,7 @@ export default function CreateDonationPage() {
                 aria-label="Transportation preference"
                 className="grid gap-3 md:grid-cols-3"
               >
-                {TRANSPORT_PREFERENCE_OPTIONS.map((option) => {
+                {DONATION_TRANSPORT_API_OPTIONS.map((option) => {
                   const selected = form.transportationPreference === option.value
                   return (
                     <button
@@ -644,7 +898,7 @@ export default function CreateDonationPage() {
         {/* 5. ADDITIONAL INFORMATION */}
         <Card
           title="5. Additional Information"
-          subtitle="Optional instructions and preferred coordination method."
+          subtitle="Optional handover notes included with your listing description."
         >
           <div className="grid gap-5 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -666,7 +920,7 @@ export default function CreateDonationPage() {
                 updateField('contactPreference', event.target.value)
               }
               options={CONTACT_PREFERENCE_OPTIONS}
-              hint="Avoid sharing sensitive personal details publicly; coordination occurs after acceptance."
+              hint="Exact pickup address stays private until a request is approved."
             />
           </div>
         </Card>
@@ -674,7 +928,7 @@ export default function CreateDonationPage() {
         {/* Action Buttons */}
         <div className="flex flex-col-reverse gap-3 rounded-3xl border border-brand-border bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-brand-muted">
-            Demo form only — publishing is not yet connected to the backend server.
+            All published listings automatically respect your food safety deadline.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -682,6 +936,8 @@ export default function CreateDonationPage() {
               type="button"
               variant="outline"
               leftIcon={<Save className="h-4 w-4" />}
+              loading={isSubmitting}
+              disabled={isSubmitting}
               onClick={handleSaveDraft}
             >
               Save as Draft
@@ -691,6 +947,7 @@ export default function CreateDonationPage() {
               type="button"
               variant="secondary"
               leftIcon={<Eye className="h-4 w-4" />}
+              disabled={isSubmitting}
               onClick={() => setPreviewOpen(true)}
             >
               Preview Donation
@@ -699,6 +956,8 @@ export default function CreateDonationPage() {
             <Button
               type="submit"
               variant="primary"
+              loading={isSubmitting}
+              disabled={isSubmitting}
               rightIcon={<Send className="h-4 w-4" />}
             >
               Publish Donation
@@ -722,6 +981,7 @@ export default function CreateDonationPage() {
             <Button
               variant="primary"
               rightIcon={<Send className="h-4 w-4" />}
+              loading={isSubmitting}
               onClick={(event) => {
                 setPreviewOpen(false)
                 handlePublish(event)
@@ -733,17 +993,25 @@ export default function CreateDonationPage() {
         }
       >
         <div className="space-y-5">
-          {images.length > 0 ? (
+          {imageUrls.length > 0 ? (
+            <div className="overflow-hidden rounded-2xl border border-brand-border">
+              <img
+                src={imageUrls[0]}
+                alt="Donation preview"
+                className="aspect-16/9 w-full object-cover"
+              />
+            </div>
+          ) : images.length > 0 ? (
             <div className="overflow-hidden rounded-2xl border border-brand-border">
               <img
                 src={images[0].previewUrl}
-                alt="Donation preview"
+                alt="Local donation preview"
                 className="aspect-16/9 w-full object-cover"
               />
             </div>
           ) : (
             <div className="flex aspect-16/9 items-center justify-center rounded-2xl border border-dashed border-brand-border bg-brand-cream text-xs text-brand-muted">
-              No food photo uploaded yet
+              No food photo attached yet
             </div>
           )}
 
@@ -753,11 +1021,11 @@ export default function CreateDonationPage() {
             </Badge>
             {form.foodCategory && (
               <Badge variant="neutral" size="sm">
-                {form.foodCategory}
+                {formatCategoryLabel(form.foodCategory)}
               </Badge>
             )}
             <Badge variant="success" size="sm">
-              {form.dietaryType}
+              {formatFoodTypeLabel(form.dietaryType)}
             </Badge>
           </div>
 
@@ -766,8 +1034,7 @@ export default function CreateDonationPage() {
               {form.foodName.trim() || 'Untitled Food Donation'}
             </h3>
             <p className="mt-1.5 text-sm leading-6 text-brand-muted">
-              {form.foodDescription.trim() ||
-                'No description entered yet.'}
+              {form.foodDescription.trim() || 'No description entered yet.'}
             </p>
           </div>
 
@@ -776,7 +1043,9 @@ export default function CreateDonationPage() {
               <Package className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
               <span>
                 <strong>Quantity:</strong>{' '}
-                {form.quantity ? `${form.quantity} ${form.quantityUnit}` : 'Not set'}
+                {form.quantity
+                  ? `${form.quantity} ${formatUnitLabel(form.quantityUnit)}`
+                  : 'Not set'}
               </span>
             </div>
             <div className="flex items-center gap-2">
@@ -804,12 +1073,16 @@ export default function CreateDonationPage() {
             <div className="flex items-center gap-2 sm:col-span-2">
               <Truck className="h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
               <span>
-                <strong>Transport:</strong> {form.transportationPreference}
+                <strong>Transport:</strong>{' '}
+                {formatTransportLabel(form.transportationPreference)}
               </span>
             </div>
           </div>
 
-          {(form.ingredients || form.allergens || form.storageConditions || form.specialInstructions) && (
+          {(form.ingredients ||
+            form.allergens ||
+            form.storageConditions ||
+            form.specialInstructions) && (
             <div className="space-y-1.5 text-xs text-brand-muted sm:text-sm">
               {form.storageConditions && (
                 <p>

@@ -115,7 +115,7 @@ function buildPasswordResetUrl(resetToken) {
 }
 
 /**
- * Renders a consistent ShareBite action email layout in HTML.
+ * Renders a consistent FoodCircle action email layout in HTML.
  */
 function renderActionEmailHtml({
   heading,
@@ -191,7 +191,7 @@ async function dispatchEmail({ to, subject, text, html, purpose }) {
 }
 
 /**
- * Sends a ShareBite email verification message using Nodemailer and .env SMTP settings.
+ * Sends a FoodCircle email verification message using Nodemailer and .env SMTP settings.
  */
 async function sendVerificationEmail({ to, fullName, verificationToken, expiresAt }) {
   const verificationUrl = `${getClientBaseUrl()}/verify-email?token=${encodeURIComponent(verificationToken)}`
@@ -201,32 +201,32 @@ async function sendVerificationEmail({ to, fullName, verificationToken, expiresA
   const textBody = [
     `Hello ${recipientName},`,
     '',
-    'Thank you for registering with ShareBite — our community food donation and rescue network.',
+    'Thank you for registering with FoodCircle — our community food donation and rescue network.',
     `Please verify your email address within ${expiryMinutes} minutes using the link or token below:`,
     '',
     `Verification Link: ${verificationUrl}`,
     `Verification Token: ${verificationToken}`,
     '',
-    'If you did not create a ShareBite account, you can safely ignore this message.',
+    'If you did not create a FoodCircle account, you can safely ignore this message.',
   ].join('\n')
 
   const htmlBody = renderActionEmailHtml({
-    heading: 'Verify Your ShareBite Email',
+    heading: 'Verify Your FoodCircle Email',
     recipientName,
     introParagraph:
-      'Thank you for joining <strong>ShareBite</strong>, our community food donation and rescue network.',
+      'Thank you for joining <strong>FoodCircle</strong>, our community food donation and rescue network.',
     instructionParagraph: `Please verify your email address within <strong>${expiryMinutes} minutes</strong> using the button below:`,
     actionUrl: verificationUrl,
     actionLabel: 'Verify Email Address',
     tokenLabel: 'Or copy and submit this verification token:',
     rawToken: verificationToken,
     footerNote:
-      'If you did not register for ShareBite, you can safely ignore this email.',
+      'If you did not register for FoodCircle, you can safely ignore this email.',
   })
 
   return dispatchEmail({
     to,
-    subject: 'Verify your ShareBite email address',
+    subject: 'Verify your FoodCircle email address',
     text: textBody,
     html: htmlBody,
     purpose: 'verification email',
@@ -234,7 +234,7 @@ async function sendVerificationEmail({ to, fullName, verificationToken, expiresA
 }
 
 /**
- * Sends a ShareBite password reset email containing a secure time-limited reset link.
+ * Sends a FoodCircle password reset email containing a secure time-limited reset link.
  */
 async function sendPasswordResetEmail({ to, fullName, resetToken, expiresAt }) {
   const resetUrl = buildPasswordResetUrl(resetToken)
@@ -244,7 +244,7 @@ async function sendPasswordResetEmail({ to, fullName, resetToken, expiresAt }) {
   const textBody = [
     `Hello ${recipientName},`,
     '',
-    'We received a request to reset the password for your ShareBite account.',
+    'We received a request to reset the password for your FoodCircle account.',
     `Use the link below within ${expiryMinutes} minutes to choose a new password:`,
     '',
     `Reset Password Link: ${resetUrl}`,
@@ -253,10 +253,10 @@ async function sendPasswordResetEmail({ to, fullName, resetToken, expiresAt }) {
   ].join('\n')
 
   const htmlBody = renderActionEmailHtml({
-    heading: 'Reset Your ShareBite Password',
+    heading: 'Reset Your FoodCircle Password',
     recipientName,
     introParagraph:
-      'We received a request to reset the password for your <strong>ShareBite</strong> account.',
+      'We received a request to reset the password for your <strong>FoodCircle</strong> account.',
     instructionParagraph: `Click the button below within <strong>${expiryMinutes} minutes</strong> to choose a new password:`,
     actionUrl: resetUrl,
     actionLabel: 'Reset Password',
@@ -268,7 +268,7 @@ async function sendPasswordResetEmail({ to, fullName, resetToken, expiresAt }) {
 
   return dispatchEmail({
     to,
-    subject: 'Reset your ShareBite password',
+    subject: 'Reset your FoodCircle password',
     text: textBody,
     html: htmlBody,
     purpose: 'password reset email',
