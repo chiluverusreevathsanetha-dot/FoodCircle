@@ -12,6 +12,20 @@ import {
 import { Badge, Button, Card, Input, LoadingSpinner } from '../../components/common'
 import { verifyEmailToken } from '../../services'
 
+// Deduplicates auto-verification across React StrictMode double-invocation without caching failures.
+const verificationAttemptCache = new Map()
+
+function verifyTokenOnce(token) {
+  if (!verificationAttemptCache.has(token)) {
+    const requestPromise = verifyEmailToken(token).catch((err) => {
+      verificationAttemptCache.delete(token)
+      throw err
+    })
+    verificationAttemptCache.set(token, requestPromise)
+  }
+  return verificationAttemptCache.get(token)
+}
+
 /**
  * FoodCircle Email Verification page connecting URL or pasted tokens to POST /api/v1/auth/verify-email.
  */
@@ -61,7 +75,7 @@ export default function VerifyEmailPage() {
     if (!urlToken) return undefined
 
     let active = true
-    verifyEmailToken(urlToken)
+    verifyTokenOnce(urlToken)
       .then((response) => {
         if (!active) return
         setVerifiedData({

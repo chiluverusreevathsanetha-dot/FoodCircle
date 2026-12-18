@@ -1,23 +1,21 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import {
+  AlertTriangle,
   Building2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Eye,
   HandHeart,
-  Pencil,
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
   ShieldOff,
-  UserPlus,
   Users,
 } from 'lucide-react'
 import {
   AdminSummaryCard,
-  EditUserModal,
   UserAvatar,
   UserDetailsModal,
   UserStatusActionModal,
@@ -27,86 +25,125 @@ import {
   Button,
   Card,
   EmptyState,
+  Input,
+  LoadingSpinner,
   PageHeading,
   Select,
 } from '../../components/common'
+import { useAuth } from '../../context'
 import {
-  DEMO_ADMIN_USERS,
-  USER_ACCOUNT_STATUS_OPTIONS,
-  USER_ACCOUNT_TYPE_OPTIONS,
-  USER_VERIFICATION_OPTIONS,
-} from '../../data/adminUsersData.js'
+  fetchAdminAnalyticsOverview,
+  fetchAdminUserDetails,
+  fetchAdminUsers,
+  getUserAccountStatusMeta,
+  updateAdminUserStatus,
+  USER_ROLE_FILTER_OPTIONS,
+  USER_STATUS_FILTER_OPTIONS,
+  USER_VERIFIED_FILTER_OPTIONS,
+} from '../../services'
+import { formatDateTimeLabel } from '../../utils'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 10
 
 /**
- * FoodCircle Admin User Management page using sample user records inside Admin Dashboard Layout.
+ * FoodCircle Admin User Management page backed by /api/v1/admin/users endpoints.
  */
 export default function UserManagementPage() {
   const navigate = useNavigate()
+  const { user: currentAdmin } = useAuth()
   const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
 
-  const [users, setUsers] = useState(DEMO_ADMIN_USERS)
-  const [accountTypeFilter, setAccountTypeFilter] = useState('All')
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [verificationFilter, setVerificationFilter] = useState('All')
+  const [users, setUsers] = useState([])
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: PAGE_SIZE,
+    totalPages: 0,
+    hasNextPage: false,
+    hasPrevPage: false,
+  })
+  const [overview, setOverview] = useState(null)
+
+  const [searchInput, setSearchInput] = useState('')
+  const [roleFilter, setRoleFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [verificationFilter, setVerificationFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
 
+  const [isLoading, setIsLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
+
   const [viewingUser, setViewingUser] = useState(null)
-  const [editingUser, setEditingUser] = useState(null)
+  const [viewingActivity, setViewingActivity] = useState(null)
+  const [loadingDetails, setLoadingDetails] = useState(false)
+
   const [statusTargetUser, setStatusTargetUser] = useState(null)
+  const [statusSubmitting, setStatusSubmitting] = useState(false)
+  const [statusError, setStatusError] = useState('')
   const [actionBanner, setActionBanner] = useState(null)
 
-  const summaryStats = useMemo(() => {
-    const total = users.length
-    const donors = users.filter((u) => u.accountType === 'Donor').length
-    const receivers = users.filter((u) => u.accountType === 'Receiver').length
-    const recent = users.filter((u) => u.isRecentDemo).length
-    return { total, donors, receivers, recent }
-  }, [users])
+  const effectiveSearch = (searchInput || headerSearch).trim()
 
-  const filteredUsers = useMemo(() => {
-    const query = headerSearch.trim().toLowerCase()
-    return users.filter((user) => {
-      if (query) {
-        const matchesName = user.fullName.toLowerCase().includes(query)
-        const matchesEmail = user.email.toLowerCase().includes(query)
-        const matchesOrg = (user.organizationName || '').toLowerCase().includes(query)
-        if (!matchesName && !matchesEmail && !matchesOrg) return false
-      }
-      if (accountTypeFilter !== 'All' && user.accountType !== accountTypeFilter) {
-        return false
-      }
-      if (statusFilter !== 'All' && user.accountStatus !== statusFilter) {
-        return false
-      }
-      if (verificationFilter === 'Verified' && !user.emailVerified) {
-        return false
-      }
-      if (verificationFilter === 'Pending' && user.emailVerified) {
-        return false
-      }
-      return true
+  const loadUsers = useCallback(async () => {
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const [usersRes, overviewRes] = await Promise.all([
+        fetchAdminUsers({
+          page: currentPage,
+          limit: PAGE_SIZE,
+          role: roleFilter,
+          accountStatus: statusFilter,
+          isEmailVerified: verificationFilter,
+          search: effectiveSearch,
+        }),
+        fetchAdminAnalyticsOverview(),
+      ])
+
+      setUsers(Array.isArray(usersRes?.users) ? usersRes.users : [])
+      setPagination(
+        usersRes?.pagination || {
+          total: 0,
+          page: currentPage,
+          limit: PAGE_SIZE,
+          totalPages: 0,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+      )
+      setOverview(overviewRes?.overview || null)
+    } catch (error) {
+      setErrorMessage(
+        error?.message || 'Unable to load registered users from the server.',
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [currentPage, roleFilter, statusFilter, verificationFilter, effectiveSearch])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) loadUsers()
     })
-  }, [users, headerSearch, accountTypeFilter, statusFilter, verificationFilter])
-
-  const totalPages = Math.max(1, Math.ceil(filteredUsers.length / PAGE_SIZE))
-  const safePage = Math.min(currentPage, totalPages)
-  const startIndex = (safePage - 1) * PAGE_SIZE
-  const paginatedUsers = filteredUsers.slice(startIndex, startIndex + PAGE_SIZE)
+    return () => {
+      active = false
+    }
+  }, [loadUsers])
 
   const hasActiveFilters =
-    Boolean(headerSearch.trim()) ||
-    accountTypeFilter !== 'All' ||
-    statusFilter !== 'All' ||
-    verificationFilter !== 'All'
+    Boolean(effectiveSearch) ||
+    Boolean(roleFilter) ||
+    Boolean(statusFilter) ||
+    Boolean(verificationFilter)
 
   const handleResetFilters = () => {
-    setHeaderSearch?.('')
-    setAccountTypeFilter('All')
-    setStatusFilter('All')
-    setVerificationFilter('All')
+    setSearchInput('')
+    setRoleFilter('')
+    setStatusFilter('')
+    setVerificationFilter('')
     setCurrentPage(1)
+    setHeaderSearch?.('')
   }
 
   const handleFilterChange = (setter) => (event) => {
@@ -114,38 +151,60 @@ export default function UserManagementPage() {
     setCurrentPage(1)
   }
 
-  const handleSaveUser = (updatedUser) => {
-    setUsers((prev) =>
-      prev.map((item) => (item.id === updatedUser.id ? updatedUser : item)),
-    )
-    setEditingUser(null)
-    setActionBanner({
-      title: `Updated ${updatedUser.fullName} (Demo only)`,
-      message:
-        'User profile changes were saved in local sample state. No real user account was modified.',
-    })
+  const handleViewDetails = async (userRow) => {
+    setViewingUser(userRow)
+    setViewingActivity(null)
+    setLoadingDetails(true)
+    try {
+      const res = await fetchAdminUserDetails(userRow.id)
+      if (res?.user) setViewingUser(res.user)
+      setViewingActivity(res?.activitySummary || null)
+    } catch {
+      // Keep basic row fields visible even if detail fetch fails transiently
+    } finally {
+      setLoadingDetails(false)
+    }
   }
 
-  const handleConfirmStatusToggle = (targetUser, reasonNote) => {
+  const handleConfirmStatusChange = async (targetUser, reason) => {
     const nextStatus =
-      targetUser.accountStatus === 'Active' ? 'Suspended' : 'Active'
-
-    setUsers((prev) =>
-      prev.map((item) =>
-        item.id === targetUser.id ? { ...item, accountStatus: nextStatus } : item,
-      ),
-    )
-    setStatusTargetUser(null)
-    setActionBanner({
-      title:
-        nextStatus === 'Suspended'
-          ? `Account marked Suspended (Demo only)`
-          : `Account marked Active (Demo only)`,
-      message: `${targetUser.fullName} was updated to ${nextStatus} in local preview state${
-        reasonNote ? ` (Note: "${reasonNote}")` : ''
-      }. No real user account is affected.`,
-    })
+      targetUser.accountStatus === 'suspended' ? 'active' : 'suspended'
+    setStatusSubmitting(true)
+    setStatusError('')
+    try {
+      const res = await updateAdminUserStatus(targetUser.id, {
+        accountStatus: nextStatus,
+        reason,
+      })
+      setStatusTargetUser(null)
+      setActionBanner({
+        title:
+          nextStatus === 'suspended'
+            ? 'Account suspended'
+            : 'Account reactivated',
+        message:
+          res?.message ||
+          `${targetUser.fullName} updated to ${nextStatus}.`,
+      })
+      await loadUsers()
+    } catch (error) {
+      setStatusError(
+        error?.message || 'Unable to update this user account status.',
+      )
+    } finally {
+      setStatusSubmitting(false)
+    }
   }
+
+  const summaryStats = useMemo(
+    () => ({
+      total: overview?.totalRegisteredUsers ?? pagination.total ?? 0,
+      donors: overview?.activeDonors ?? 0,
+      receivers: overview?.activeReceiverOrganizations ?? 0,
+      suspended: overview?.suspendedUsers ?? 0,
+    }),
+    [overview, pagination.total],
+  )
 
   return (
     <div className="space-y-6 pb-10">
@@ -155,22 +214,7 @@ export default function UserManagementPage() {
         subtitle="Manage the people and organizations that make FoodCircle possible."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
-        actions={
-          <Badge variant="warning" size="sm">
-            Demo Data Only
-          </Badge>
-        }
       />
-
-      {/* Demo Disclaimer */}
-      <div className="flex items-start gap-3 rounded-2xl border border-brand-yellow bg-brand-yellow/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
-        <p>
-          <strong>Sample User Directory:</strong> All listed users, organizations, verification
-          badges, and suspend/reactivate actions are demo-only frontend placeholders—real platform
-          accounts are not connected.
-        </p>
-      </div>
 
       {/* Action Feedback Banner */}
       {actionBanner && (
@@ -202,29 +246,29 @@ export default function UserManagementPage() {
         <AdminSummaryCard
           icon={Users}
           label="Total Users"
-          value={`${summaryStats.total} (Demo)`}
-          note="Sample count"
+          value={summaryStats.total}
+          note="All roles"
           tint="bg-brand-cream border-brand-border"
         />
         <AdminSummaryCard
           icon={HandHeart}
-          label="Food Donors"
-          value={`${summaryStats.donors} (Demo)`}
-          note="Sample count"
-          tint="bg-brand-sage/55 border-brand-primary/20"
-        />
-        <AdminSummaryCard
-          icon={Building2}
-          label="Food Receivers"
-          value={`${summaryStats.receivers} (Demo)`}
-          note="Sample count"
+          label="Active Donors"
+          value={summaryStats.donors}
+          note="Verified donors"
           tint="bg-white border-brand-border"
         />
         <AdminSummaryCard
-          icon={UserPlus}
-          label="Recently Registered"
-          value={`${summaryStats.recent} (Demo)`}
-          note="Sample count"
+          icon={Building2}
+          label="Approved Receivers"
+          value={summaryStats.receivers}
+          note="Verified & approved"
+          tint="bg-brand-sage/55 border-brand-primary/20"
+        />
+        <AdminSummaryCard
+          icon={ShieldAlert}
+          label="Suspended Users"
+          value={summaryStats.suspended}
+          note="Restricted accounts"
           tint="bg-brand-yellow/45 border-brand-yellow"
         />
       </div>
@@ -232,7 +276,7 @@ export default function UserManagementPage() {
       {/* Filters Card */}
       <Card
         title="Filter Users"
-        subtitle="Narrow down the sample directory by account type, status, or email verification."
+        subtitle="Filter registered accounts by name/email search, role, account status, or email verification."
         headerAction={
           hasActiveFilters && (
             <Button
@@ -246,46 +290,75 @@ export default function UserManagementPage() {
           )
         }
       >
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            label="Search Name, Email or Org"
+            placeholder="Search directory..."
+            value={searchInput}
+            onChange={(event) => {
+              setSearchInput(event.target.value)
+              setCurrentPage(1)
+            }}
+          />
           <Select
-            label="Account Type"
-            value={accountTypeFilter}
-            onChange={handleFilterChange(setAccountTypeFilter)}
-            options={USER_ACCOUNT_TYPE_OPTIONS}
+            label="Account Role"
+            value={roleFilter}
+            onChange={handleFilterChange(setRoleFilter)}
+            options={USER_ROLE_FILTER_OPTIONS}
           />
           <Select
             label="Account Status"
             value={statusFilter}
             onChange={handleFilterChange(setStatusFilter)}
-            options={USER_ACCOUNT_STATUS_OPTIONS}
+            options={USER_STATUS_FILTER_OPTIONS}
           />
           <Select
-            label="Email Verification Status"
+            label="Email Verification"
             value={verificationFilter}
             onChange={handleFilterChange(setVerificationFilter)}
-            options={USER_VERIFICATION_OPTIONS}
+            options={USER_VERIFIED_FILTER_OPTIONS}
           />
         </div>
       </Card>
 
+      {errorMessage && (
+        <Card className="border-red-200 bg-red-50/70">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5 text-sm text-red-900">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+              <p>{errorMessage}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadUsers}>
+              Retry
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Responsive User Table */}
       <Card
-        title="Registered Users (Sample Data)"
-        subtitle={`Showing ${filteredUsers.length} matching sample account${
-          filteredUsers.length === 1 ? '' : 's'
+        title="Registered Users"
+        subtitle={`Showing ${users.length} of ${pagination.total} matching account${
+          pagination.total === 1 ? '' : 's'
         }`}
         padding="none"
       >
-        {filteredUsers.length === 0 ? (
+        {isLoading ? (
+          <div className="py-12">
+            <LoadingSpinner label="Loading user directory..." />
+          </div>
+        ) : users.length === 0 ? (
           <div className="p-6">
             <EmptyState
               icon={<Users className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
-              title="No sample users match your filters"
-              description="Try changing the account type, status, or verification filters to view sample users."
+              title="No users match your filters"
+              description="Try clearing the search query or adjusting role, status, and verification filters."
               action={
-                <Button variant="secondary" size="sm" onClick={handleResetFilters}>
-                  Reset Filters
-                </Button>
+                hasActiveFilters && (
+                  <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+                    Reset Filters
+                  </Button>
+                )
               }
             />
           </div>
@@ -298,106 +371,113 @@ export default function UserManagementPage() {
                     <th className="px-4 py-3.5">Profile</th>
                     <th className="px-4 py-3.5">Full Name</th>
                     <th className="px-4 py-3.5">Email Address</th>
-                    <th className="px-4 py-3.5">Account Type</th>
-                    <th className="px-4 py-3.5">Organization Name</th>
-                    <th className="px-4 py-3.5">Registration Date</th>
+                    <th className="px-4 py-3.5">Role</th>
+                    <th className="px-4 py-3.5">Organization</th>
+                    <th className="px-4 py-3.5">Registered</th>
                     <th className="px-4 py-3.5">Email Verification</th>
                     <th className="px-4 py-3.5">Account Status</th>
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-border bg-white">
-                  {paginatedUsers.map((user) => {
-                    const isSuspended = user.accountStatus === 'Suspended'
+                  {users.map((userRow) => {
+                    const isSelf =
+                      currentAdmin?.id && String(userRow.id) === String(currentAdmin.id)
+                    const isSuspended = userRow.accountStatus === 'suspended'
+                    const statusMeta = getUserAccountStatusMeta(userRow.accountStatus)
+
                     return (
                       <tr
-                        key={user.id}
+                        key={userRow.id}
                         className="transition-colors hover:bg-brand-cream/40"
                       >
                         <td className="px-4 py-3.5">
                           <UserAvatar
-                            fullName={user.fullName}
-                            imageUrl={user.profileImage}
-                            avatarBg={user.avatarBg}
+                            fullName={userRow.fullName}
+                            imageUrl={userRow.profileImage}
                           />
                         </td>
                         <td className="px-4 py-3.5">
                           <p className="font-semibold text-brand-text">
-                            {user.fullName}
+                            {userRow.fullName}
+                            {isSelf && (
+                              <span className="ml-1.5 text-[11px] font-semibold text-brand-primary">
+                                (You)
+                              </span>
+                            )}
                           </p>
                           <p className="text-xs text-brand-muted">
-                            {user.categoryRole}
+                            {userRow.phone || 'No phone listed'}
                           </p>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-brand-muted sm:text-sm">
-                          {user.email}
+                          {userRow.email}
                         </td>
                         <td className="px-4 py-3.5">
                           <Badge
-                            variant={user.accountType === 'Donor' ? 'primary' : 'neutral'}
+                            variant={
+                              userRow.role === 'donor'
+                                ? 'primary'
+                                : userRow.role === 'admin'
+                                  ? 'warning'
+                                  : 'neutral'
+                            }
                             size="sm"
+                            className="capitalize"
                           >
-                            {user.accountType}
+                            {userRow.role}
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5 text-xs text-brand-text sm:text-sm">
-                          {user.organizationName || (
-                            <span className="text-brand-muted italic">
-                              Not applicable (Individual)
-                            </span>
-                          )}
+                          {userRow.organizationName || '—'}
                         </td>
                         <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
-                          {user.registrationDate}
+                          {formatDateTimeLabel(userRow.createdAt)}
                         </td>
                         <td className="px-4 py-3.5">
                           <Badge
-                            variant={user.emailVerified ? 'success' : 'warning'}
+                            variant={userRow.isEmailVerified ? 'primary' : 'warning'}
                             size="sm"
                           >
-                            {user.emailVerified ? 'Verified (Demo)' : 'Pending (Demo)'}
+                            {userRow.isEmailVerified ? 'Verified' : 'Unverified'}
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5">
-                          <Badge
-                            variant={isSuspended ? 'danger' : 'success'}
-                            size="sm"
-                            dot
-                          >
-                            {user.accountStatus}
+                          <Badge variant={statusMeta.tone} size="sm" dot>
+                            {statusMeta.label}
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5">
-                          <div className="flex items-center justify-end gap-1.5">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
                             <Button
                               variant="ghost"
                               size="sm"
-                              aria-label={`View ${user.fullName}`}
-                              title="View User Details"
-                              onClick={() => setViewingUser(user)}
+                              aria-label={`View details for ${userRow.fullName}`}
+                              leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              onClick={() => handleViewDetails(userRow)}
                             >
-                              <Eye className="h-4 w-4" aria-hidden="true" />
+                              View
                             </Button>
                             <Button
-                              variant="ghost"
+                              variant={isSuspended ? 'secondary' : 'danger'}
                               size="sm"
-                              aria-label={`Edit ${user.fullName}`}
-                              title="Edit User Information"
-                              onClick={() => setEditingUser(user)}
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                            <Button
-                              variant={isSuspended ? 'secondary' : 'outline'}
-                              size="sm"
+                              disabled={Boolean(isSelf)}
+                              title={
+                                isSelf
+                                  ? 'You cannot suspend your own administrator account.'
+                                  : undefined
+                              }
                               leftIcon={
                                 isSuspended ? (
                                   <ShieldCheck className="h-3.5 w-3.5" />
                                 ) : (
-                                  <ShieldOff className="h-3.5 w-3.5 text-red-600" />
+                                  <ShieldOff className="h-3.5 w-3.5" />
                                 )
                               }
-                              onClick={() => setStatusTargetUser(user)}
+                              onClick={() => {
+                                setStatusError('')
+                                setStatusTargetUser(userRow)
+                              }}
                             >
                               {isSuspended ? 'Reactivate' : 'Suspend'}
                             </Button>
@@ -411,82 +491,66 @@ export default function UserManagementPage() {
             </div>
 
             {/* Pagination Footer */}
-            <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-brand-muted sm:text-sm">
-                Showing{' '}
-                <strong className="text-brand-text">
-                  {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, filteredUsers.length)}
-                </strong>{' '}
-                of <strong className="text-brand-text">{filteredUsers.length}</strong> sample users
-              </p>
+            {pagination.totalPages > 1 && (
+              <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-brand-muted sm:text-sm">
+                  Page <strong className="text-brand-text">{pagination.page}</strong> of{' '}
+                  <strong className="text-brand-text">{pagination.totalPages}</strong> (
+                  {pagination.total} users)
+                </p>
 
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage <= 1}
-                  leftIcon={<ChevronLeft className="h-4 w-4" />}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </Button>
-
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    aria-current={pageNum === safePage ? 'page' : undefined}
-                    onClick={() => setCurrentPage(pageNum)}
-                    className={`h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      pageNum === safePage
-                        ? 'bg-brand-primary text-white shadow-xs'
-                        : 'border border-brand-border bg-white text-brand-text hover:bg-brand-surface'
-                    }`}
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasPrevPage}
+                    leftIcon={<ChevronLeft className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage >= totalPages}
-                  rightIcon={<ChevronRight className="h-4 w-4" />}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                </Button>
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasNextPage}
+                    rightIcon={<ChevronRight className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </Card>
 
-      {/* View User Details Modal */}
       <UserDetailsModal
         user={viewingUser}
+        activitySummary={viewingActivity}
+        isLoadingDetails={loadingDetails}
+        currentAdminId={currentAdmin?.id || ''}
         isOpen={Boolean(viewingUser)}
-        onClose={() => setViewingUser(null)}
-        onEdit={(u) => setEditingUser(u)}
-        onToggleStatus={(u) => setStatusTargetUser(u)}
+        onClose={() => {
+          setViewingUser(null)
+          setViewingActivity(null)
+        }}
+        onToggleStatus={(userRow) => {
+          setStatusError('')
+          setStatusTargetUser(userRow)
+        }}
       />
 
-      {/* Edit User Modal (Keyed by user ID to reset form cleanly; no password fields) */}
-      <EditUserModal
-        key={editingUser?.id || 'edit-closed'}
-        user={editingUser}
-        isOpen={Boolean(editingUser)}
-        onClose={() => setEditingUser(null)}
-        onSave={handleSaveUser}
-      />
-
-      {/* Suspend / Reactivate Confirmation Modal */}
       <UserStatusActionModal
-        key={statusTargetUser?.id || 'status-closed'}
         user={statusTargetUser}
         isOpen={Boolean(statusTargetUser)}
-        onClose={() => setStatusTargetUser(null)}
-        onConfirm={handleConfirmStatusToggle}
+        isSubmitting={statusSubmitting}
+        serverError={statusError}
+        onClose={() => {
+          setStatusTargetUser(null)
+          setStatusError('')
+        }}
+        onConfirm={handleConfirmStatusChange}
       />
     </div>
   )

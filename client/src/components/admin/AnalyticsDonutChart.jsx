@@ -1,13 +1,19 @@
 import { useState } from 'react'
 
 /**
- * Pure SVG interactive donut chart showing sample donation status distribution.
+ * Pure SVG interactive donut chart displaying live donation status breakdown.
  */
-export default function AnalyticsDonutChart({ slices = [] }) {
+export default function AnalyticsDonutChart({ slices = [], centerCaption = 'Total Donations' }) {
   const [activeId, setActiveId] = useState(null)
 
-  const total = slices.reduce((sum, item) => sum + item.count, 0)
-  if (!slices.length || total === 0) return null
+  const total = slices.reduce((sum, item) => sum + Number(item.count || 0), 0)
+  if (!slices.length || total === 0) {
+    return (
+      <div className="flex h-48 items-center justify-center rounded-2xl border border-dashed border-brand-border bg-brand-cream/40 px-4 text-center text-xs text-brand-muted sm:text-sm">
+        No donation status records available yet.
+      </div>
+    )
+  }
 
   const size = 210
   const strokeWidth = 30
@@ -15,27 +21,30 @@ export default function AnalyticsDonutChart({ slices = [] }) {
   const radius = center - strokeWidth / 2 - 4
   const circumference = 2 * Math.PI * radius
 
-  // Precompute segment offsets declaratively
-  const segments = slices.reduce((acc, item) => {
-    const prevUsed =
-      acc.length > 0
-        ? acc[acc.length - 1].cumulativeFraction
-        : 0
-    const fraction = item.count / total
-    const dashLength = fraction * circumference
-    const gapLength = circumference - dashLength
-    const rotationDeg = prevUsed * 360 - 90
+  const segments = slices
+    .filter((item) => Number(item.count || 0) > 0)
+    .reduce((acc, item) => {
+      const prevUsed =
+        acc.length > 0
+          ? acc[acc.length - 1].cumulativeFraction
+          : 0
+      const count = Number(item.count || 0)
+      const fraction = count / total
+      const dashLength = fraction * circumference
+      const gapLength = circumference - dashLength
+      const rotationDeg = prevUsed * 360 - 90
 
-    acc.push({
-      ...item,
-      fraction,
-      pct: Math.round(fraction * 100),
-      dashArray: `${dashLength} ${gapLength}`,
-      rotationDeg,
-      cumulativeFraction: prevUsed + fraction,
-    })
-    return acc
-  }, [])
+      acc.push({
+        ...item,
+        count,
+        fraction,
+        pct: Math.round(fraction * 100),
+        dashArray: `${dashLength} ${gapLength}`,
+        rotationDeg,
+        cumulativeFraction: prevUsed + fraction,
+      })
+      return acc
+    }, [])
 
   const activeSlice = segments.find((s) => s.id === activeId) || null
 
@@ -48,7 +57,7 @@ export default function AnalyticsDonutChart({ slices = [] }) {
           height={size}
           viewBox={`0 0 ${size} ${size}`}
           role="img"
-          aria-label="Sample donation status distribution donut chart"
+          aria-label="Donation status distribution donut chart"
         >
           {segments.map((seg) => {
             const isHighlighted = !activeId || activeId === seg.id
@@ -75,13 +84,12 @@ export default function AnalyticsDonutChart({ slices = [] }) {
           })}
         </svg>
 
-        {/* Center Label */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="text-2xl font-bold text-brand-forest tabular-nums">
             {activeSlice ? activeSlice.count : total}
           </span>
           <span className="max-w-[96px] text-[11px] font-semibold leading-tight text-brand-muted">
-            {activeSlice ? `${activeSlice.label} (${activeSlice.pct}%)` : 'Sample Total'}
+            {activeSlice ? `${activeSlice.label} (${activeSlice.pct}%)` : centerCaption}
           </span>
         </div>
       </div>

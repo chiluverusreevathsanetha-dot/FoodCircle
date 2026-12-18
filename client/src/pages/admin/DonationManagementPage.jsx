@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate, useOutletContext } from 'react-router-dom'
 import {
-  Ban,
+  AlertTriangle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -13,7 +13,7 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
-  StickyNote,
+  Trash2,
   Truck,
 } from 'lucide-react'
 import { AdminSummaryCard } from '../../components/admin'
@@ -23,206 +23,211 @@ import {
   Card,
   EmptyState,
   Input,
+  LoadingSpinner,
   Modal,
   PageHeading,
   Select,
   Textarea,
 } from '../../components/common'
 import {
-  ADMIN_DONATION_FLAG_OPTIONS,
-  ADMIN_DONATION_STATUS_BADGE,
-  DEMO_ADMIN_DONATIONS,
-} from '../../data/adminDonationsData.js'
-import { FOOD_CATEGORY_OPTIONS } from '../../data/donationFormOptions.js'
-import { DONATION_STATUS_OPTIONS } from '../../data/donorDonationsData.js'
+  DONATION_CATEGORY_API_OPTIONS,
+  DONATION_EXPIRY_FILTER_OPTIONS,
+  DONATION_MODERATION_FILTER_OPTIONS,
+  DONATION_STATUS_FILTER_OPTIONS,
+  fetchAdminAnalyticsOverview,
+  fetchAdminDonationHistory,
+  fetchAdminDonations,
+  formatApproxLocation,
+  formatCategoryLabel,
+  formatFoodTypeLabel,
+  formatPickupWindow,
+  formatTransportLabel,
+  getDonationModerationMeta,
+  getDonationStatusMeta,
+  getPickupStatusMeta,
+  getRequestStatusMeta,
+  moderateAdminDonation,
+} from '../../services'
+import { formatDateTimeLabel } from '../../utils'
 
-const PAGE_SIZE = 5
+const PAGE_SIZE = 10
+
+const CATEGORY_FILTER_OPTIONS = [
+  { value: '', label: 'All Categories' },
+  ...DONATION_CATEGORY_API_OPTIONS,
+]
 
 /**
- * FoodCircle Admin Donation Management page for overseeing food listings, safety deadlines,
- * and moderation status using demo state without bypassing donor or receiver roles.
+ * FoodCircle Admin Donation Management page backed by /api/v1/admin/donations endpoints.
  */
 export default function DonationManagementPage() {
   const navigate = useNavigate()
   const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
 
-  const [donations, setDonations] = useState(DEMO_ADMIN_DONATIONS)
+  const [donations, setDonations] = useState([])
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: PAGE_SIZE,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  })
+  const [overview, setOverview] = useState(null)
+
   const [searchInput, setSearchInput] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('All')
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [flagFilter, setFlagFilter] = useState('All')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [moderationFilter, setModerationFilter] = useState('')
+  const [expiryFilter, setExpiryFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
 
+  const [isLoading, setIsLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
+
   const [viewingDonation, setViewingDonation] = useState(null)
+  const [viewingHistory, setViewingHistory] = useState({ requests: [], pickups: [] })
+  const [loadingDetails, setLoadingDetails] = useState(false)
+
   const [moderationModal, setModerationModal] = useState(null)
-  const [noteInput, setNoteInput] = useState('')
+  const [moderationReason, setModerationReason] = useState('')
+  const [moderationError, setModerationError] = useState('')
+  const [moderationSubmitting, setModerationSubmitting] = useState(false)
   const [feedbackBanner, setFeedbackBanner] = useState(null)
 
-  const summaryCounts = useMemo(() => {
-    const active = donations.filter(
-      (item) =>
-        item.status === 'Available' ||
-        item.status === 'Partially Reserved' ||
-        item.status === 'Fully Reserved',
-    ).length
-    const completed = donations.filter(
-      (item) => item.status === 'Completed',
-    ).length
-    const flagged = donations.filter(
-      (item) => item.flagged || item.status === 'Suspended',
-    ).length
+  const effectiveSearch = (searchInput || headerSearch).trim()
 
-    return {
-      total: donations.length,
-      active,
-      completed,
-      flagged,
+  const loadDonations = useCallback(async () => {
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const [donationsRes, overviewRes] = await Promise.all([
+        fetchAdminDonations({
+          page: currentPage,
+          limit: PAGE_SIZE,
+          category: categoryFilter,
+          status: statusFilter,
+          moderationStatus: moderationFilter,
+          expiry: expiryFilter,
+          search: effectiveSearch,
+        }),
+        fetchAdminAnalyticsOverview(),
+      ])
+
+      setDonations(
+        Array.isArray(donationsRes?.donations) ? donationsRes.donations : [],
+      )
+      setPagination(
+        donationsRes?.pagination || {
+          total: 0,
+          page: currentPage,
+          limit: PAGE_SIZE,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+      )
+      setOverview(overviewRes?.overview || null)
+    } catch (error) {
+      setErrorMessage(
+        error?.message || 'Unable to load food donations from the server.',
+      )
+    } finally {
+      setIsLoading(false)
     }
-  }, [donations])
-
-  const filteredDonations = useMemo(() => {
-    const query = (searchInput.trim() || headerSearch.trim()).toLowerCase()
-
-    return donations.filter((item) => {
-      if (query) {
-        const matchesId = item.id.toLowerCase().includes(query)
-        const matchesFood = item.foodName.toLowerCase().includes(query)
-        const matchesDonor = item.donorName.toLowerCase().includes(query)
-        const matchesLoc = item.location.toLowerCase().includes(query)
-        if (!matchesId && !matchesFood && !matchesDonor && !matchesLoc) {
-          return false
-        }
-      }
-      if (categoryFilter !== 'All' && item.category !== categoryFilter) {
-        return false
-      }
-      if (statusFilter !== 'All' && item.status !== statusFilter) {
-        return false
-      }
-      if (flagFilter === 'Flagged' && !item.flagged) return false
-      if (flagFilter === 'Unflagged' && item.flagged) return false
-      return true
-    })
   }, [
-    donations,
-    searchInput,
-    headerSearch,
+    currentPage,
     categoryFilter,
     statusFilter,
-    flagFilter,
+    moderationFilter,
+    expiryFilter,
+    effectiveSearch,
   ])
 
-  const totalPages = Math.max(1, Math.ceil(filteredDonations.length / PAGE_SIZE))
-  const safePage = Math.min(currentPage, totalPages)
-  const startIndex = (safePage - 1) * PAGE_SIZE
-  const paginatedDonations = filteredDonations.slice(
-    startIndex,
-    startIndex + PAGE_SIZE,
-  )
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) loadDonations()
+    })
+    return () => {
+      active = false
+    }
+  }, [loadDonations])
 
   const hasActiveFilters =
-    Boolean(searchInput.trim() || headerSearch.trim()) ||
-    categoryFilter !== 'All' ||
-    statusFilter !== 'All' ||
-    flagFilter !== 'All'
+    Boolean(effectiveSearch) ||
+    Boolean(categoryFilter) ||
+    Boolean(statusFilter) ||
+    Boolean(moderationFilter) ||
+    Boolean(expiryFilter)
 
   const handleResetFilters = () => {
     setSearchInput('')
-    setHeaderSearch?.('')
-    setCategoryFilter('All')
-    setStatusFilter('All')
-    setFlagFilter('All')
+    setCategoryFilter('')
+    setStatusFilter('')
+    setModerationFilter('')
+    setExpiryFilter('')
     setCurrentPage(1)
+    setHeaderSearch?.('')
   }
 
-  const openModerationModal = (donation, mode) => {
-    setModerationModal({ donation, mode })
-    setNoteInput('')
+  const handleViewDonation = async (row) => {
+    setViewingDonation(row)
+    setViewingHistory({ requests: [], pickups: [] })
+    setLoadingDetails(true)
+    try {
+      const res = await fetchAdminDonationHistory(row.id)
+      if (res?.donation) setViewingDonation(res.donation)
+      setViewingHistory({
+        requests: Array.isArray(res?.requests) ? res.requests : [],
+        pickups: Array.isArray(res?.pickups) ? res.pickups : [],
+      })
+    } catch {
+      // Keep list record visible if detail fetch fails
+    } finally {
+      setLoadingDetails(false)
+    }
   }
 
-  const handleConfirmModeration = () => {
+  const openModerationDialog = (donation, nextStatus) => {
+    setModerationModal({ donation, nextStatus })
+    setModerationReason('')
+    setModerationError('')
+  }
+
+  const handleSubmitModeration = async (event) => {
+    event.preventDefault()
     if (!moderationModal) return
-    const { donation, mode } = moderationModal
-    const trimmed = noteInput.trim()
 
-    setDonations((prev) =>
-      prev.map((item) => {
-        if (item.id !== donation.id) return item
-
-        const updatedNotes = trimmed
-          ? [
-              ...item.adminNotes,
-              {
-                id: `adm-note-${Date.now()}`,
-                author: 'Admin Moderator (Demo)',
-                createdAt: 'Just now (Demo)',
-                text: trimmed,
-              },
-            ]
-          : item.adminNotes
-
-        if (mode === 'flag') {
-          const nextFlagged = !item.flagged
-          return {
-            ...item,
-            flagged: nextFlagged,
-            flagReason: nextFlagged
-              ? trimmed || 'Flagged for admin food safety inspection (Demo).'
-              : '',
-            adminNotes: updatedNotes,
-          }
-        }
-
-        if (mode === 'suspend') {
-          return {
-            ...item,
-            previousStatus: item.status,
-            status: 'Suspended',
-            flagged: true,
-            flagReason:
-              trimmed ||
-              'Suspended by admin moderation for safety review (Demo).',
-            adminNotes: updatedNotes,
-          }
-        }
-
-        if (mode === 'restore') {
-          return {
-            ...item,
-            status: item.previousStatus || 'Available',
-            flagged: false,
-            flagReason: '',
-            adminNotes: updatedNotes,
-          }
-        }
-
-        return {
-          ...item,
-          adminNotes: updatedNotes,
-        }
-      }),
-    )
-
-    if (mode === 'flag') {
-      setFeedbackBanner(
-        donation.flagged
-          ? `Removed review flag from "${donation.foodName}" (Demo state).`
-          : `Flagged "${donation.foodName}" for safety review (Demo state).`,
-      )
-    } else if (mode === 'suspend') {
-      setFeedbackBanner(
-        `Listing "${donation.foodName}" marked Suspended in this demo workspace.`,
-      )
-    } else if (mode === 'restore') {
-      setFeedbackBanner(
-        `Restored "${donation.foodName}" to active monitoring status (Demo state).`,
-      )
-    } else {
-      setFeedbackBanner(`Added moderation note to "${donation.foodName}" (Demo state).`)
+    const cleanReason = moderationReason.trim()
+    if (!cleanReason) {
+      setModerationError('A clear moderation reason is required.')
+      return
     }
 
-    setModerationModal(null)
-    setNoteInput('')
+    setModerationSubmitting(true)
+    setModerationError('')
+    try {
+      const { donation, nextStatus } = moderationModal
+      const res = await moderateAdminDonation(donation.id, {
+        moderationStatus: nextStatus,
+        reason: cleanReason,
+      })
+      setModerationModal(null)
+      setFeedbackBanner({
+        title: `Donation moderation updated (${nextStatus})`,
+        message:
+          res?.message ||
+          `${donation.foodName} moderation status set to ${nextStatus}.`,
+      })
+      await loadDonations()
+    } catch (error) {
+      setModerationError(
+        error?.message || 'Unable to update donation moderation status.',
+      )
+    } finally {
+      setModerationSubmitting(false)
+    }
   }
 
   return (
@@ -230,132 +235,84 @@ export default function DonationManagementPage() {
       <PageHeading
         eyebrow="Admin Workspace"
         title="Donation Management"
-        subtitle="Monitor surplus food listings, safety deadlines, and moderation alerts across FoodCircle."
+        subtitle="Monitor all food listings, inspect safety deadlines, and moderate flagged or unsafe posts."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
-        actions={
-          <Badge variant="warning" size="sm">
-            Demo Monitoring Only
-          </Badge>
-        }
       />
 
-      {/* Role Separation & Demo Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-brand-yellow bg-brand-yellow/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
-        <ShieldAlert
-          className="mt-0.5 h-4 w-4 shrink-0 text-amber-700"
-          aria-hidden="true"
-        />
+      {/* Safety Policy Notice */}
+      <div className="flex items-start gap-3 rounded-2xl border border-brand-primary/25 bg-brand-sage/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
         <p>
-          <strong>Oversight Mode:</strong> Administrators inspect food safety deadlines, flag listings, and suspend unsafe posts—donors retain ownership of quantities and transportation arrangements.
+          <strong>Governance Boundaries:</strong> Admins can inspect listings and moderate visibility
+          (Active / Flagged / Removed), while donor quantities, food safety deadlines, and transport
+          settings remain strictly immutable.
         </p>
       </div>
 
-      {/* Summary Cards */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <AdminSummaryCard
-          icon={Package}
-          label="Total Listings"
-          value={`${summaryCounts.total} (Demo)`}
-          note="All monitored listings"
-          tint="bg-brand-cream border-brand-border"
-        />
-        <AdminSummaryCard
-          icon={Clock}
-          label="Active / Reserved"
-          value={`${summaryCounts.active} (Demo)`}
-          note="Within food rescue window"
-          tint="bg-brand-sage/55 border-brand-primary/20"
-        />
-        <AdminSummaryCard
-          icon={CheckCircle2}
-          label="Completed"
-          value={`${summaryCounts.completed} (Demo)`}
-          note="Handover verified"
-          tint="bg-white border-brand-border"
-        />
-        <AdminSummaryCard
-          icon={Flag}
-          label="Flagged / Suspended"
-          value={`${summaryCounts.flagged} (Demo)`}
-          note="Requires safety review"
-          tint="bg-brand-yellow/45 border-brand-yellow"
-        />
-      </section>
-
+      {/* Feedback Banner */}
       {feedbackBanner && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-primary/25 bg-brand-sage/65 px-4 py-3 text-xs font-medium text-brand-forest sm:text-sm"
+          className="flex items-start justify-between gap-3 rounded-2xl border border-brand-primary/35 bg-brand-sage/70 px-4 py-3.5 text-sm text-brand-forest"
         >
-          <span>{feedbackBanner}</span>
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-bold">{feedbackBanner.title}</p>
+              <p className="mt-0.5 text-xs opacity-90 sm:text-sm">
+                {feedbackBanner.message}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => setFeedbackBanner(null)}
-            className="text-xs font-bold underline hover:no-underline cursor-pointer"
+            className="text-xs font-semibold underline hover:no-underline cursor-pointer"
           >
             Dismiss
           </button>
         </div>
       )}
 
-      {/* Search & Filters */}
-      <Card className="bg-white space-y-4">
-        <div className="grid gap-4 md:grid-cols-4">
-          <Input
-            label="Search Listings"
-            placeholder="Food name, donor, area, or ID..."
-            value={searchInput}
-            onChange={(e) => {
-              setSearchInput(e.target.value)
-              setCurrentPage(1)
-            }}
-          />
-          <Select
-            label="Food Category"
-            options={[
-              { value: 'All', label: 'All Categories' },
-              ...FOOD_CATEGORY_OPTIONS,
-            ]}
-            value={categoryFilter}
-            onChange={(e) => {
-              setCategoryFilter(e.target.value)
-              setCurrentPage(1)
-            }}
-          />
-          <Select
-            label="Listing Status"
-            options={[
-              { value: 'All', label: 'All Statuses' },
-              ...DONATION_STATUS_OPTIONS.map((status) => ({
-                value: status,
-                label: status,
-              })),
-              { value: 'Suspended', label: 'Suspended' },
-            ]}
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value)
-              setCurrentPage(1)
-            }}
-          />
-          <Select
-            label="Moderation Flags"
-            options={ADMIN_DONATION_FLAG_OPTIONS}
-            value={flagFilter}
-            onChange={(e) => {
-              setFlagFilter(e.target.value)
-              setCurrentPage(1)
-            }}
-          />
-        </div>
+      {/* Summary Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <AdminSummaryCard
+          icon={Package}
+          label="Total Donations"
+          value={overview?.totalDonations ?? pagination.total ?? 0}
+          note="All recorded posts"
+          tint="bg-brand-cream border-brand-border"
+        />
+        <AdminSummaryCard
+          icon={Clock}
+          label="Open Listings"
+          value={overview?.availableDonations ?? 0}
+          note="Available / partial"
+          tint="bg-brand-sage/55 border-brand-primary/20"
+        />
+        <AdminSummaryCard
+          icon={CheckCircle2}
+          label="Completed"
+          value={overview?.completedDonations ?? 0}
+          note="Handed over"
+          tint="bg-white border-brand-border"
+        />
+        <AdminSummaryCard
+          icon={ShieldAlert}
+          label="Expired / Cancelled"
+          value={(overview?.expiredDonations ?? 0) + (overview?.cancelledDonations ?? 0)}
+          note={`${overview?.expiredDonations ?? 0} expired · ${overview?.cancelledDonations ?? 0} cancelled`}
+          tint="bg-brand-yellow/45 border-brand-yellow"
+        />
+      </div>
 
-        {hasActiveFilters && (
-          <div className="flex items-center justify-between border-t border-brand-border pt-3 text-xs text-brand-muted">
-            <span>
-              Showing <strong className="text-brand-text">{filteredDonations.length}</strong>{' '}
-              matching sample donations
-            </span>
+      {/* Filters Card */}
+      <Card
+        title="Filter Food Donations"
+        subtitle="Filter by food name, category, lifecycle status, moderation status, or safety window."
+        headerAction={
+          hasActiveFilters && (
             <Button
               variant="ghost"
               size="sm"
@@ -364,358 +321,526 @@ export default function DonationManagementPage() {
             >
               Reset Filters
             </Button>
-          </div>
-        )}
+          )
+        }
+      >
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <Input
+            label="Search Food Name"
+            placeholder="Food title..."
+            value={searchInput}
+            onChange={(event) => {
+              setSearchInput(event.target.value)
+              setCurrentPage(1)
+            }}
+          />
+          <Select
+            label="Category"
+            value={categoryFilter}
+            onChange={(event) => {
+              setCategoryFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={CATEGORY_FILTER_OPTIONS}
+          />
+          <Select
+            label="Lifecycle Status"
+            value={statusFilter}
+            onChange={(event) => {
+              setStatusFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={DONATION_STATUS_FILTER_OPTIONS}
+          />
+          <Select
+            label="Moderation State"
+            value={moderationFilter}
+            onChange={(event) => {
+              setModerationFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={DONATION_MODERATION_FILTER_OPTIONS}
+          />
+          <Select
+            label="Safety Deadline"
+            value={expiryFilter}
+            onChange={(event) => {
+              setExpiryFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={DONATION_EXPIRY_FILTER_OPTIONS}
+          />
+        </div>
       </Card>
 
-      {/* Donations Table */}
-      {paginatedDonations.length === 0 ? (
-        <EmptyState
-          icon={<Package className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
-          title="No Matching Donations Found"
-          description="Try clearing your search text or status filters to inspect all sample listings."
-          action={
-            <Button variant="outline" onClick={handleResetFilters}>
-              Reset Filters
-            </Button>
-          }
-        />
-      ) : (
-        <Card padding="none" className="overflow-hidden bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-left text-sm">
-              <thead className="border-b border-brand-border bg-brand-cream/75 text-xs font-bold uppercase tracking-wider text-brand-muted">
-                <tr>
-                  <th className="px-4 py-3.5">Donation</th>
-                  <th className="px-4 py-3.5">Donor &amp; Location</th>
-                  <th className="px-4 py-3.5">Quantity</th>
-                  <th className="px-4 py-3.5">Safety Window</th>
-                  <th className="px-4 py-3.5">Status</th>
-                  <th className="px-4 py-3.5 text-right">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-brand-border">
-                {paginatedDonations.map((item) => (
-                  <tr
-                    key={item.id}
-                    className="transition-colors hover:bg-brand-cream/35"
-                  >
-                    <td className="px-4 py-3.5">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={item.image}
-                          alt={item.alt || item.foodName}
-                          loading="lazy"
-                          decoding="async"
-                          className="h-11 w-14 shrink-0 rounded-lg object-cover ring-1 ring-brand-border"
-                        />
-                        <div className="min-w-0">
-                          <div className="flex items-center gap-1.5">
-                            <span className="truncate font-bold text-brand-text">
-                              {item.foodName}
-                            </span>
-                            {item.flagged && (
-                              <Badge variant="danger" size="sm">
-                                Flagged
-                              </Badge>
-                            )}
-                          </div>
-                          <p className="text-xs text-brand-muted">
-                            {item.id} · {item.category}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <p className="font-medium text-brand-text">{item.donorName}</p>
-                      <p className="flex items-center gap-1 text-xs text-brand-muted">
-                        <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{item.location}</span>
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-3.5 text-xs sm:text-sm">
-                      <p className="font-semibold text-brand-forest tabular-nums">
-                        {item.availableQuantity} / {item.totalQuantity}{' '}
-                        {item.quantityUnit}
-                      </p>
-                      <p className="text-xs text-brand-muted">
-                        {item.transportationPreference}
-                      </p>
-                    </td>
-
-                    <td className="px-4 py-3.5 text-xs text-brand-muted">
-                      <p className="font-medium text-brand-text">{item.pickupWindow}</p>
-                      <p>Safety: {item.safetyDeadline}</p>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <Badge
-                        variant={ADMIN_DONATION_STATUS_BADGE[item.status] || 'neutral'}
-                        size="sm"
-                        dot
-                      >
-                        {item.status}
-                      </Badge>
-                    </td>
-
-                    <td className="px-4 py-3.5">
-                      <div className="flex flex-wrap justify-end gap-1.5">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          leftIcon={<Eye className="h-3.5 w-3.5" />}
-                          onClick={() => setViewingDonation(item)}
-                        >
-                          Inspect
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          leftIcon={<Flag className="h-3.5 w-3.5" />}
-                          onClick={() => openModerationModal(item, 'flag')}
-                        >
-                          {item.flagged ? 'Unflag' : 'Flag'}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          leftIcon={<StickyNote className="h-3.5 w-3.5" />}
-                          onClick={() => openModerationModal(item, 'note')}
-                        >
-                          Note
-                        </Button>
-                        {item.status === 'Suspended' ? (
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
-                            onClick={() => openModerationModal(item, 'restore')}
-                          >
-                            Restore
-                          </Button>
-                        ) : (
-                          item.status !== 'Completed' &&
-                          item.status !== 'Cancelled' && (
-                            <Button
-                              variant="danger"
-                              size="sm"
-                              leftIcon={<Ban className="h-3.5 w-3.5" />}
-                              onClick={() => openModerationModal(item, 'suspend')}
-                            >
-                              Suspend
-                            </Button>
-                          )
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-brand-border px-4 py-3 text-xs text-brand-muted">
-              <span>
-                Page {safePage} of {totalPages} ({filteredDonations.length} listings)
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage <= 1}
-                  leftIcon={<ChevronLeft className="h-3.5 w-3.5" />}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage >= totalPages}
-                  rightIcon={<ChevronRight className="h-3.5 w-3.5" />}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                </Button>
-              </div>
+      {errorMessage && (
+        <Card className="border-red-200 bg-red-50/70">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5 text-sm text-red-900">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+              <p>{errorMessage}</p>
             </div>
-          )}
+            <Button variant="outline" size="sm" onClick={loadDonations}>
+              Retry
+            </Button>
+          </div>
         </Card>
       )}
 
-      {/* Inspection Details Modal */}
-      {viewingDonation && (
-        <Modal
-          isOpen={Boolean(viewingDonation)}
-          onClose={() => setViewingDonation(null)}
-          title={viewingDonation.foodName}
-          description={`${viewingDonation.id} · Demo admin listing inspection`}
-          size="lg"
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setViewingDonation(null)}>
-                Close
-              </Button>
+      {/* Donations Table */}
+      <Card
+        title="Platform Donations"
+        subtitle={`Showing ${donations.length} of ${pagination.total} donation${
+          pagination.total === 1 ? '' : 's'
+        }`}
+        padding="none"
+      >
+        {isLoading ? (
+          <div className="py-12">
+            <LoadingSpinner label="Loading donations..." />
+          </div>
+        ) : donations.length === 0 ? (
+          <div className="p-6">
+            <EmptyState
+              icon={<Package className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
+              title="No donations match your filters"
+              description="Reset or adjust the filters to inspect other donation records."
+              action={
+                hasActiveFilters && (
+                  <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+                    Reset Filters
+                  </Button>
+                )
+              }
+            />
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-brand-border bg-brand-cream/75 text-xs font-semibold text-brand-muted">
+                    <th className="px-4 py-3.5">Food Donation</th>
+                    <th className="px-4 py-3.5">Donor</th>
+                    <th className="px-4 py-3.5">Category</th>
+                    <th className="px-4 py-3.5">Qty (Remaining / Total)</th>
+                    <th className="px-4 py-3.5">Safety Deadline</th>
+                    <th className="px-4 py-3.5">Lifecycle</th>
+                    <th className="px-4 py-3.5">Moderation</th>
+                    <th className="px-4 py-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-brand-border bg-white">
+                  {donations.map((item) => {
+                    const statusMeta = getDonationStatusMeta(item.status)
+                    const modMeta = getDonationModerationMeta(item.moderationStatus)
+                    const donorName =
+                      item.donor?.organizationName ||
+                      item.donor?.fullName ||
+                      'Donor'
+
+                    return (
+                      <tr
+                        key={item.id}
+                        className="transition-colors hover:bg-brand-cream/40"
+                      >
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-brand-text">
+                            {item.foodName}
+                          </p>
+                          <p className="text-xs text-brand-muted">
+                            {formatFoodTypeLabel(item.foodType)} ·{' '}
+                            {formatApproxLocation(item.pickupAddress)}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 text-xs font-medium text-brand-text sm:text-sm">
+                          {donorName}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant="neutral" size="sm">
+                            {formatCategoryLabel(item.category)}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-brand-forest tabular-nums sm:text-sm">
+                          {item.remainingQuantity} / {item.quantity} {item.unit}
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
+                          {formatDateTimeLabel(item.safetyDeadline)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant={statusMeta.tone} size="sm" dot>
+                            {statusMeta.label}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant={modMeta.tone} size="sm">
+                            {modMeta.label}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <div className="flex flex-wrap items-center justify-end gap-1.5">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              aria-label={`View donation details for ${item.foodName}`}
+                              leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              onClick={() => handleViewDonation(item)}
+                            >
+                              View
+                            </Button>
+
+                            {item.moderationStatus !== 'flagged' && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                leftIcon={<Flag className="h-3.5 w-3.5 text-amber-600" />}
+                                onClick={() => openModerationDialog(item, 'flagged')}
+                              >
+                                Flag
+                              </Button>
+                            )}
+
+                            {item.moderationStatus !== 'removed' ? (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                leftIcon={<Trash2 className="h-3.5 w-3.5" />}
+                                onClick={() => openModerationDialog(item, 'removed')}
+                              >
+                                Remove
+                              </Button>
+                            ) : null}
+
+                            {item.moderationStatus !== 'active' && (
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
+                                onClick={() => openModerationDialog(item, 'active')}
+                              >
+                                Restore
+                              </Button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+
+            {pagination.totalPages > 1 && (
+              <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-brand-muted sm:text-sm">
+                  Page <strong className="text-brand-text">{pagination.page}</strong> of{' '}
+                  <strong className="text-brand-text">{pagination.totalPages}</strong> (
+                  {pagination.total} donations)
+                </p>
+
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasPrevPage}
+                    leftIcon={<ChevronLeft className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasNextPage}
+                    rightIcon={<ChevronRight className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </Card>
+
+      {/* Donation & History Modal */}
+      <Modal
+        isOpen={Boolean(viewingDonation)}
+        onClose={() => setViewingDonation(null)}
+        title={viewingDonation?.foodName || 'Donation Details'}
+        description="Complete listing details, safety timeline, and linked requests/pickups."
+        size="lg"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setViewingDonation(null)}>
+              Close
+            </Button>
+            {viewingDonation && viewingDonation.moderationStatus !== 'flagged' && (
               <Button
                 variant="secondary"
+                leftIcon={<Flag className="h-4 w-4" />}
                 onClick={() => {
                   const target = viewingDonation
                   setViewingDonation(null)
-                  openModerationModal(target, 'note')
+                  openModerationDialog(target, 'flagged')
                 }}
               >
-                Add Moderation Note
+                Flag Listing
               </Button>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <img
-              src={viewingDonation.image}
-              alt={viewingDonation.alt || viewingDonation.foodName}
-              className="aspect-16/9 w-full rounded-2xl border border-brand-border object-cover"
-            />
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge
-                variant={
-                  ADMIN_DONATION_STATUS_BADGE[viewingDonation.status] || 'neutral'
-                }
-                dot
-              >
-                {viewingDonation.status}
-              </Badge>
-              <Badge variant="neutral">{viewingDonation.category}</Badge>
-              <Badge variant="primary">FREE FOOD DONATION</Badge>
-              {viewingDonation.flagged && (
-                <Badge variant="danger">Flagged for Review</Badge>
-              )}
-            </div>
-
-            {viewingDonation.flagged && viewingDonation.flagReason && (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-800">
-                <strong>Flag Reason:</strong> {viewingDonation.flagReason}
-              </div>
             )}
-
-            <p className="text-sm leading-6 text-brand-muted">
-              {viewingDonation.description}
-            </p>
-
-            <div className="grid gap-3 rounded-2xl border border-brand-border bg-brand-cream/60 p-4 text-xs sm:grid-cols-2 sm:text-sm">
-              <div>
-                <strong>Donor:</strong> {viewingDonation.donorName} (
-                {viewingDonation.donorType})
-              </div>
-              <div>
-                <strong>Quantity:</strong> {viewingDonation.availableQuantity} /{' '}
-                {viewingDonation.totalQuantity} {viewingDonation.quantityUnit}
-              </div>
-              <div>
-                <strong>Approx. Location:</strong> {viewingDonation.location}
-              </div>
-              <div>
-                <strong>Pickup Window:</strong> {viewingDonation.pickupWindow}
-              </div>
-              <div>
-                <strong>Storage Conditions:</strong>{' '}
-                {viewingDonation.storageConditions}
-              </div>
-              <div>
-                <strong>Safety Deadline:</strong> {viewingDonation.safetyDeadline}
-              </div>
-              <div className="sm:col-span-2 flex items-center gap-2">
-                <Truck className="h-4 w-4 text-brand-primary" aria-hidden="true" />
-                <span>
-                  <strong>Donor Transportation Choice (Read-Only):</strong>{' '}
-                  {viewingDonation.transportationPreference}
-                </span>
-              </div>
-              <div>
-                <strong>Ingredients:</strong> {viewingDonation.ingredients}
-              </div>
-              <div>
-                <strong>Allergens:</strong> {viewingDonation.allergens}
-              </div>
-            </div>
-
-            {viewingDonation.adminNotes.length > 0 && (
-              <div className="space-y-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-brand-muted">
-                  Admin Moderation Notes
-                </p>
-                {viewingDonation.adminNotes.map((note) => (
-                  <div
-                    key={note.id}
-                    className="rounded-xl border border-brand-border bg-brand-cream/40 px-3.5 py-2.5 text-xs"
-                  >
-                    <p className="font-semibold text-brand-text">
-                      {note.author} · {note.createdAt}
-                    </p>
-                    <p className="mt-1 text-brand-muted">{note.text}</p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </Modal>
-      )}
-
-      {/* Moderation Confirmation Modal */}
-      {moderationModal && (
-        <Modal
-          isOpen={Boolean(moderationModal)}
-          onClose={() => setModerationModal(null)}
-          title={
-            moderationModal.mode === 'suspend'
-              ? 'Suspend Food Listing (Demo)'
-              : moderationModal.mode === 'restore'
-                ? 'Restore Food Listing (Demo)'
-                : moderationModal.mode === 'flag'
-                  ? moderationModal.donation.flagged
-                    ? 'Clear Safety Flag (Demo)'
-                    : 'Flag Food Listing for Review (Demo)'
-                  : 'Add Admin Moderation Note (Demo)'
-          }
-          description="Frontend demo moderation — no real donor listing is modified."
-          size="sm"
-          footer={
-            <>
-              <Button variant="outline" onClick={() => setModerationModal(null)}>
-                Cancel
-              </Button>
+            {viewingDonation && viewingDonation.moderationStatus !== 'removed' && (
               <Button
-                variant={
-                  moderationModal.mode === 'suspend' ? 'danger' : 'primary'
-                }
-                onClick={handleConfirmModeration}
+                variant="danger"
+                leftIcon={<Trash2 className="h-4 w-4" />}
+                onClick={() => {
+                  const target = viewingDonation
+                  setViewingDonation(null)
+                  openModerationDialog(target, 'removed')
+                }}
               >
-                Confirm Action
+                Remove Listing
               </Button>
-            </>
-          }
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-brand-muted">
-              Target listing:{' '}
-              <strong className="text-brand-text">
-                {moderationModal.donation.foodName}
-              </strong>{' '}
-              ({moderationModal.donation.id})
-            </p>
-            <Textarea
-              label="Moderation Note / Reason (Optional)"
-              rows={3}
-              placeholder="Record a safety inspection or review note..."
-              value={noteInput}
-              onChange={(e) => setNoteInput(e.target.value)}
-            />
+            )}
+          </>
+        }
+      >
+        {viewingDonation && (
+          <div className="space-y-4 text-xs sm:text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-brand-border bg-brand-cream/65 p-4">
+              <div>
+                <p className="text-xs text-brand-muted">Donation ID</p>
+                <p className="font-bold text-brand-forest break-all">
+                  {viewingDonation.id}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Badge
+                  variant={getDonationStatusMeta(viewingDonation.status).tone}
+                  size="sm"
+                  dot
+                >
+                  {getDonationStatusMeta(viewingDonation.status).label}
+                </Badge>
+                <Badge
+                  variant={
+                    getDonationModerationMeta(viewingDonation.moderationStatus).tone
+                  }
+                  size="sm"
+                >
+                  Mod: {getDonationModerationMeta(viewingDonation.moderationStatus).label}
+                </Badge>
+              </div>
+            </div>
+
+            {viewingDonation.moderationReason && (
+              <div className="rounded-xl border border-amber-200 bg-brand-yellow/45 px-3.5 py-2.5 text-xs text-brand-forest">
+                <strong>Moderation Reason:</strong> {viewingDonation.moderationReason}
+              </div>
+            )}
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5 rounded-2xl border border-brand-border bg-white p-4">
+                <p className="font-bold text-brand-forest">Food &amp; Quantities</p>
+                <p className="text-brand-muted">
+                  Category:{' '}
+                  <strong className="text-brand-text">
+                    {formatCategoryLabel(viewingDonation.category)}
+                  </strong>{' '}
+                  · {formatFoodTypeLabel(viewingDonation.foodType)}
+                </p>
+                <p className="text-brand-muted">
+                  Quantity:{' '}
+                  <strong className="text-brand-text">
+                    {viewingDonation.remainingQuantity} remaining /{' '}
+                    {viewingDonation.reservedQuantity} reserved /{' '}
+                    {viewingDonation.quantity} total ({viewingDonation.unit})
+                  </strong>
+                </p>
+                {viewingDonation.description && (
+                  <p className="pt-1 text-brand-muted">{viewingDonation.description}</p>
+                )}
+              </div>
+
+              <div className="space-y-1.5 rounded-2xl border border-brand-border bg-white p-4">
+                <p className="font-bold text-brand-forest">Schedule &amp; Donor</p>
+                <p className="text-brand-muted">
+                  Donor:{' '}
+                  <strong className="text-brand-text">
+                    {viewingDonation.donor?.organizationName ||
+                      viewingDonation.donor?.fullName ||
+                      'Donor'}
+                  </strong>
+                </p>
+                <p className="flex items-center gap-1.5 text-brand-muted">
+                  <Clock className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                  <span>
+                    Safety Deadline:{' '}
+                    <strong className="text-brand-text">
+                      {formatDateTimeLabel(viewingDonation.safetyDeadline)}
+                    </strong>
+                  </span>
+                </p>
+                <p className="text-brand-muted">
+                  Pickup Window:{' '}
+                  <strong className="text-brand-text">
+                    {formatPickupWindow(
+                      viewingDonation.pickupStartTime,
+                      viewingDonation.pickupEndTime,
+                    )}
+                  </strong>
+                </p>
+                <p className="flex items-center gap-1.5 text-brand-muted">
+                  <Truck className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                  <span>
+                    Transport (Donor setting):{' '}
+                    <strong className="text-brand-text">
+                      {formatTransportLabel(viewingDonation.transportationPreference)}
+                    </strong>
+                  </span>
+                </p>
+                <p className="flex items-center gap-1.5 text-brand-muted">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-brand-primary" aria-hidden="true" />
+                  <span>{formatApproxLocation(viewingDonation.pickupAddress)}</span>
+                </p>
+              </div>
+            </div>
+
+            {loadingDetails ? (
+              <LoadingSpinner label="Loading linked requests and pickup history..." />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/40 p-4">
+                  <p className="font-bold text-brand-forest">
+                    Requests ({viewingHistory.requests.length})
+                  </p>
+                  {viewingHistory.requests.length === 0 ? (
+                    <p className="text-xs text-brand-muted">No requests yet.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {viewingHistory.requests.map((req) => (
+                        <li
+                          key={req.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-brand-border bg-white px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold text-brand-text">
+                              {req.receiver?.organizationName ||
+                                req.receiver?.fullName ||
+                                'Receiver'}
+                            </p>
+                            <p className="text-brand-muted">
+                              Req: {req.requestedQuantity} · Appr: {req.approvedQuantity}
+                            </p>
+                          </div>
+                          <Badge variant={getRequestStatusMeta(req.status).tone} size="sm">
+                            {getRequestStatusMeta(req.status).label}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/40 p-4">
+                  <p className="font-bold text-brand-forest">
+                    Pickups ({viewingHistory.pickups.length})
+                  </p>
+                  {viewingHistory.pickups.length === 0 ? (
+                    <p className="text-xs text-brand-muted">No pickup events yet.</p>
+                  ) : (
+                    <ul className="space-y-2">
+                      {viewingHistory.pickups.map((pickup) => (
+                        <li
+                          key={pickup.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-brand-border bg-white px-3 py-2 text-xs"
+                        >
+                          <div>
+                            <p className="font-semibold text-brand-text">
+                              {pickup.receiver?.organizationName || 'Pickup Event'}
+                            </p>
+                            <p className="text-brand-muted">
+                              {formatDateTimeLabel(pickup.scheduledPickupTime)}
+                            </p>
+                          </div>
+                          <Badge variant={getPickupStatusMeta(pickup.status).tone} size="sm">
+                            {getPickupStatusMeta(pickup.status).label}
+                          </Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
-        </Modal>
-      )}
+        )}
+      </Modal>
+
+      {/* Moderation Reason Modal */}
+      <Modal
+        isOpen={Boolean(moderationModal)}
+        onClose={() => {
+          if (!moderationSubmitting) setModerationModal(null)
+        }}
+        title={
+          moderationModal?.nextStatus === 'removed'
+            ? 'Remove Food Listing'
+            : moderationModal?.nextStatus === 'flagged'
+              ? 'Flag Donation for Review'
+              : 'Restore Donation Visibility'
+        }
+        description="Moderation affects visibility & audit records without altering donor quantities or safety deadlines."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="outline"
+              disabled={moderationSubmitting}
+              onClick={() => setModerationModal(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="admin-donation-moderation-form"
+              isLoading={moderationSubmitting}
+              variant={moderationModal?.nextStatus === 'removed' ? 'danger' : 'primary'}
+            >
+              Confirm Moderation
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="admin-donation-moderation-form"
+          onSubmit={handleSubmitModeration}
+          noValidate
+          className="space-y-4"
+        >
+          <div className="rounded-2xl border border-brand-border bg-brand-cream/60 p-3 text-xs">
+            <p className="font-bold text-brand-text">
+              {moderationModal?.donation?.foodName}
+            </p>
+            <p className="text-brand-muted">
+              Target state: <strong>{moderationModal?.nextStatus}</strong>
+            </p>
+          </div>
+
+          <Textarea
+            label="Moderation Reason (Required)"
+            required
+            rows={3}
+            placeholder="Record policy or food-safety inspection notes..."
+            value={moderationReason}
+            onChange={(event) => {
+              setModerationReason(event.target.value)
+              if (moderationError) setModerationError('')
+            }}
+            error={moderationError}
+          />
+        </form>
+      </Modal>
     </div>
   )
 }

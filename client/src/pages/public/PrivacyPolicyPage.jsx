@@ -16,7 +16,7 @@ const PRIVACY_SECTIONS = [
   {
     title: '3. Credentials & Client-Side Security',
     icon: Lock,
-    body: 'FoodCircle never stores plaintext passwords in localStorage or sessionStorage. During frontend preview, form inputs remain ephemeral in component state and are cleared on submission until backend authentication services are enabled.',
+    body: 'FoodCircle hashes passwords on the server with bcryptjs and never stores plaintext passwords or resets in browser storage. Session tokens are validated against MongoDB user status and token versions on protected requests.',
   },
   {
     title: '4. Verification, Moderation & Transparency',

@@ -221,6 +221,11 @@ async function registerUser(req, res, next) {
       throw new ApiError(409, 'An account with this email already exists.')
     }
 
+    const initialOrgApprovalStatus =
+      normalizedRole === 'receiver' && cleanOrgName && cleanOrgType
+        ? 'pending'
+        : 'not_submitted'
+
     const createdUser = await User.create({
       fullName: normalizedName,
       email: normalizedEmail,
@@ -230,6 +235,7 @@ async function registerUser(req, res, next) {
       organizationName: cleanOrgName,
       organizationType: cleanOrgType,
       address: cleanAddress,
+      organizationApprovalStatus: initialOrgApprovalStatus,
       isEmailVerified: false,
       accountStatus: 'pending',
     })

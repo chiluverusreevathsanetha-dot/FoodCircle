@@ -29,6 +29,7 @@ export default function Button({
   size = 'md',
   type = 'button',
   loading = false,
+  isLoading = false,
   disabled = false,
   fullWidth = false,
   leftIcon = null,
@@ -37,7 +38,8 @@ export default function Button({
   children,
   ...props
 }) {
-  const isDisabled = disabled || loading
+  const resolvedLoading = Boolean(loading || isLoading)
+  const isDisabled = disabled || resolvedLoading
 
   return (
     <button
@@ -50,13 +52,13 @@ export default function Button({
       } ${className}`.trim()}
       {...props}
     >
-      {loading ? (
+      {resolvedLoading ? (
         <Loader2 className="h-4 w-4 animate-spin shrink-0" aria-hidden="true" />
       ) : (
         leftIcon && <span className="shrink-0 inline-flex">{leftIcon}</span>
       )}
       <span>{children}</span>
-      {!loading && rightIcon && (
+      {!resolvedLoading && rightIcon && (
         <span className="shrink-0 inline-flex">{rightIcon}</span>
       )}
     </button>

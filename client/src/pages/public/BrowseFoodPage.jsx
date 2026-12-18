@@ -9,7 +9,7 @@ import {
   Package,
   ShieldCheck,
 } from 'lucide-react'
-import { Badge, Button, Card, EmptyState, PageHeading } from '../../components/common'
+import { Badge, Button, Card, EmptyState, Modal, PageHeading } from '../../components/common'
 import { DEMO_AVAILABLE_DONATIONS } from '../../data/receiverDonationsData.js'
 import {
   isDonationUnavailableOrExpired,
@@ -22,6 +22,7 @@ import {
 export default function BrowseFoodPage() {
   const navigate = useNavigate()
   const [evaluatedAt] = useState(() => Date.now())
+  const [previewDonation, setPreviewDonation] = useState(null)
 
   const activeDonations = useMemo(() => {
     const safeList = DEMO_AVAILABLE_DONATIONS.filter(
@@ -167,7 +168,7 @@ export default function BrowseFoodPage() {
                     variant="primary"
                     fullWidth
                     rightIcon={<ArrowRight className="h-4 w-4" />}
-                    onClick={() => navigate(`/donations/${item.id}`)}
+                    onClick={() => setPreviewDonation(item)}
                   >
                     View Donation Details
                   </Button>
@@ -177,6 +178,67 @@ export default function BrowseFoodPage() {
           </div>
         )}
       </div>
+
+      <Modal
+        isOpen={Boolean(previewDonation)}
+        onClose={() => setPreviewDonation(null)}
+        title={previewDonation?.foodName || 'Donation Preview'}
+        description="Sample listing preview — sign in with an approved receiver account to explore and request live donations."
+        size="md"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setPreviewDonation(null)}>
+              Close
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setPreviewDonation(null)
+                navigate('/register?role=receiver')
+              }}
+            >
+              Register Organization
+            </Button>
+            <Button
+              variant="primary"
+              rightIcon={<ArrowRight className="h-4 w-4" />}
+              onClick={() => {
+                setPreviewDonation(null)
+                navigate('/receiver/discover')
+              }}
+            >
+              Go to Live Food Discovery
+            </Button>
+          </>
+        }
+      >
+        {previewDonation && (
+          <div className="space-y-4 text-xs sm:text-sm">
+            <div className="rounded-xl border border-amber-200 bg-brand-yellow/45 px-3.5 py-2.5 text-brand-forest">
+              <strong>Demo Listing Preview:</strong> Live FoodCircle surplus donations require an
+              email-verified, administrator-approved receiver session so safety deadlines and
+              quantities remain accurate.
+            </div>
+            <div className="space-y-2 rounded-2xl border border-brand-border bg-brand-cream/55 p-4">
+              <p className="font-semibold text-brand-text">
+                {previewDonation.donorName} ({previewDonation.donorType})
+              </p>
+              <p className="text-brand-muted">
+                Quantity: <strong className="text-brand-forest">{previewDonation.availableQuantity} {previewDonation.quantityUnit}</strong> · {previewDonation.approximateLocation}
+              </p>
+              <p className="text-brand-muted">
+                Pickup Window: <strong className="text-brand-text">{previewDonation.pickupAvailability}</strong>
+              </p>
+              <p className="text-brand-muted">
+                Safety Deadline: <strong className="text-brand-text">{previewDonation.safetyDeadline}</strong>
+              </p>
+              {previewDonation.description && (
+                <p className="pt-1 text-brand-muted">{previewDonation.description}</p>
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
     </section>
   )
 }

@@ -4,7 +4,7 @@ import { Button, Modal, Textarea } from '../common'
 
 const ACTION_CONFIG = {
   approve: {
-    title: 'Approve Organization (Demo)',
+    title: 'Approve Organization',
     confirmLabel: 'Confirm Approval',
     buttonVariant: 'primary',
     boxTone: 'border-brand-primary/30 bg-brand-sage/60 text-brand-forest',
@@ -12,11 +12,12 @@ const ACTION_CONFIG = {
     iconColor: 'text-brand-primary',
     headline: (name) => `Approve ${name}?`,
     summary:
-      'In this frontend preview, the organization status will be marked Approved independently of email verification.',
+      'Approval activates receiver access only if email verification is already complete. Unverified receivers remain pending until they verify their email.',
     noteLabel: 'Approval Note (Optional)',
+    requiresReason: false,
   },
   reject: {
-    title: 'Reject Application (Demo)',
+    title: 'Reject Organization Application',
     confirmLabel: 'Confirm Rejection',
     buttonVariant: 'danger',
     boxTone: 'border-red-200 bg-red-50 text-red-900',
@@ -24,11 +25,12 @@ const ACTION_CONFIG = {
     iconColor: 'text-red-600',
     headline: (name) => `Reject application for ${name}?`,
     summary:
-      'In this frontend preview, the organization status will be updated to Rejected.',
-    noteLabel: 'Reason for Rejection (Optional)',
+      'The receiver will be notified and prevented from requesting food until they resubmit valid organization details.',
+    noteLabel: 'Rejection Reason (Required)',
+    requiresReason: true,
   },
   suspend: {
-    title: 'Suspend Organization (Demo)',
+    title: 'Suspend Organization Account',
     confirmLabel: 'Confirm Suspension',
     buttonVariant: 'danger',
     boxTone: 'border-red-200 bg-red-50 text-red-900',
@@ -36,11 +38,12 @@ const ACTION_CONFIG = {
     iconColor: 'text-red-600',
     headline: (name) => `Suspend ${name}?`,
     summary:
-      'In this frontend preview, the organization status will change to Suspended.',
-    noteLabel: 'Reason for Suspension (Optional)',
+      'Suspending immediately invalidates active sessions and prevents requests until reactivated.',
+    noteLabel: 'Suspension Reason (Required)',
+    requiresReason: true,
   },
   reactivate: {
-    title: 'Reactivate Organization (Demo)',
+    title: 'Reactivate Organization Account',
     confirmLabel: 'Confirm Reactivation',
     buttonVariant: 'primary',
     boxTone: 'border-brand-primary/30 bg-brand-sage/60 text-brand-forest',
@@ -48,46 +51,68 @@ const ACTION_CONFIG = {
     iconColor: 'text-brand-primary',
     headline: (name) => `Reactivate ${name}?`,
     summary:
-      'In this frontend preview, the organization status will return to Approved.',
+      'Reactivates the account if email verification and organization approval are both satisfied.',
     noteLabel: 'Reactivation Note (Optional)',
+    requiresReason: false,
   },
 }
 
 /**
- * Confirmation dialog for approving, rejecting, suspending, or reactivating a sample organization.
+ * Confirmation dialog for approving, rejecting, suspending, or reactivating a receiver organization.
  */
 export default function OrganizationActionModal({
   organization,
   actionType,
   isOpen,
+  isSubmitting = false,
+  serverError = '',
   onClose,
   onConfirm,
 }) {
   const [note, setNote] = useState('')
+  const [validationError, setValidationError] = useState('')
 
   if (!organization || !actionType || !ACTION_CONFIG[actionType]) return null
 
   const config = ACTION_CONFIG[actionType]
   const Icon = config.icon
+  const displayName = organization.organizationName || organization.fullName
 
-  const handleConfirm = () => {
-    onConfirm?.(organization, actionType, note.trim())
+  const handleClose = () => {
+    if (isSubmitting) return
+    setNote('')
+    setValidationError('')
+    onClose?.()
+  }
+
+  const handleConfirm = async () => {
+    const cleanNote = note.trim()
+    if (config.requiresReason && !cleanNote) {
+      setValidationError(`Please provide a reason before proceeding (${actionType}).`)
+      return
+    }
+    setValidationError('')
+    await onConfirm?.(organization, actionType, cleanNote)
     setNote('')
   }
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title={config.title}
-      description="Demo confirmation dialog — no real backend organization records are modified."
+      description="This action writes directly to MongoDB and records an admin audit entry."
       size="sm"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={isSubmitting} onClick={handleClose}>
             Cancel
           </Button>
-          <Button variant={config.buttonVariant} onClick={handleConfirm}>
+          <Button
+            variant={config.buttonVariant}
+            isLoading={isSubmitting}
+            onClick={handleConfirm}
+          >
             {config.confirmLabel}
           </Button>
         </>
@@ -99,18 +124,29 @@ export default function OrganizationActionModal({
         >
           <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${config.iconColor}`} aria-hidden="true" />
           <div>
-            <p className="font-bold">{config.headline(organization.organizationName)}</p>
+            <p className="font-bold">{config.headline(displayName)}</p>
             <p className="mt-0.5 opacity-90">{config.summary}</p>
           </div>
         </div>
 
         <Textarea
           label={config.noteLabel}
-          rows={2}
-          placeholder="Optional note for demo admin audit preview..."
+          required={config.requiresReason}
+          rows={3}
+          placeholder="Add details for the organization and audit log..."
           value={note}
-          onChange={(event) => setNote(event.target.value)}
+          onChange={(event) => {
+            setNote(event.target.value)
+            if (validationError) setValidationError('')
+          }}
+          error={validationError}
         />
+
+        {serverError && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+            {serverError}
+          </p>
+        )}
       </div>
     </Modal>
   )

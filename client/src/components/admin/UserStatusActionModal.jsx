@@ -3,39 +3,60 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { Button, Modal, Textarea } from '../common'
 
 /**
- * Confirmation modal before suspending or reactivating a sample user account.
+ * Confirmation modal before suspending or reactivating a user account via backend API.
  */
 export default function UserStatusActionModal({
   user,
   isOpen,
+  isSubmitting = false,
+  serverError = '',
   onClose,
   onConfirm,
 }) {
   const [reason, setReason] = useState('')
+  const [validationError, setValidationError] = useState('')
 
   if (!user) return null
 
-  const isSuspending = user.accountStatus === 'Active'
+  const isSuspending = user.accountStatus !== 'suspended'
 
-  const handleConfirm = () => {
-    onConfirm?.(user, reason.trim())
+  const handleClose = () => {
+    if (isSubmitting) return
+    setReason('')
+    setValidationError('')
+    onClose?.()
+  }
+
+  const handleConfirm = async () => {
+    const cleanReason = reason.trim()
+    if (isSuspending && !cleanReason) {
+      setValidationError('A clear reason is required when suspending a user account.')
+      return
+    }
+    setValidationError('')
+    await onConfirm?.(user, cleanReason)
     setReason('')
   }
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
-      title={isSuspending ? 'Suspend Account (Demo)' : 'Reactivate Account (Demo)'}
-      description="Demo confirmation dialog — no real user account status is changed."
+      onClose={handleClose}
+      title={isSuspending ? 'Suspend User Account' : 'Reactivate User Account'}
+      description={
+        isSuspending
+          ? 'Suspending revokes active sessions immediately and records an admin audit entry.'
+          : 'Reactivating restores access only when email verification and receiver approval requirements are met.'
+      }
       size="sm"
       footer={
         <>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" disabled={isSubmitting} onClick={handleClose}>
             Cancel
           </Button>
           <Button
             variant={isSuspending ? 'danger' : 'primary'}
+            isLoading={isSubmitting}
             onClick={handleConfirm}
           >
             {isSuspending ? 'Confirm Suspend' : 'Confirm Reactivate'}
@@ -64,8 +85,8 @@ export default function UserStatusActionModal({
             </p>
             <p className="mt-0.5 opacity-90">
               {isSuspending
-                ? 'In this demo preview, the user status badge will update to Suspended.'
-                : 'In this demo preview, the user status badge will return to Active.'}
+                ? 'This user will no longer be able to access protected endpoints until reactivated.'
+                : 'User status will change back to Active if eligible.'}
             </p>
           </div>
         </div>
@@ -73,14 +94,29 @@ export default function UserStatusActionModal({
         <Textarea
           label={
             isSuspending
-              ? 'Administrative Note / Reason (Optional)'
+              ? 'Suspension Reason (Required)'
               : 'Reactivation Note (Optional)'
           }
-          rows={2}
-          placeholder="Optional note for demo moderation log..."
+          required={isSuspending}
+          rows={3}
+          placeholder={
+            isSuspending
+              ? 'Describe the policy or safety reason for suspension...'
+              : 'Optional note for audit trail...'
+          }
           value={reason}
-          onChange={(event) => setReason(event.target.value)}
+          onChange={(event) => {
+            setReason(event.target.value)
+            if (validationError) setValidationError('')
+          }}
+          error={validationError}
         />
+
+        {serverError && (
+          <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700" role="alert">
+            {serverError}
+          </p>
+        )}
       </div>
     </Modal>
   )

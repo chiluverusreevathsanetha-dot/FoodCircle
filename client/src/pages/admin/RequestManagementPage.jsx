@@ -1,28 +1,20 @@
-import { useMemo, useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
-  Ban,
-  Building2,
+  AlertTriangle,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Clock,
   Eye,
-  Flag,
-  Package,
   RotateCcw,
-  Scale,
-  ShieldAlert,
-  StickyNote,
-  ThumbsUp,
+  ShieldCheck,
   XCircle,
 } from 'lucide-react'
 import {
   AdminSummaryCard,
   RequestMonitorDetailsModal,
-  RequestNoteFlagModal,
-  RequestRelatedModal,
 } from '../../components/admin'
 import {
   Badge,
@@ -30,176 +22,119 @@ import {
   Card,
   EmptyState,
   Input,
+  LoadingSpinner,
   PageHeading,
   Select,
 } from '../../components/common'
 import {
-  ADMIN_FLAG_FILTER_OPTIONS,
-  ADMIN_REQUEST_STATUS_OPTIONS,
-  DEMO_ADMIN_REQUESTS,
-} from '../../data/adminRequestsData.js'
+  ADMIN_PICKUP_STATUS_FILTER_OPTIONS,
+  fetchAdminRequests,
+  getPickupStatusMeta,
+  getRequestStatusMeta,
+  REQUEST_STATUS_FILTER_OPTIONS,
+} from '../../services'
+import { formatDateTimeLabel } from '../../utils'
 
-const PAGE_SIZE = 5
-
-const REQUEST_STATUS_BADGE = {
-  Pending: 'warning',
-  Approved: 'success',
-  'Partially Allocated': 'primary',
-  Rejected: 'danger',
-  Cancelled: 'neutral',
-  Completed: 'success',
-  Expired: 'danger',
-}
+const PAGE_SIZE = 10
 
 /**
- * FoodCircle Admin Request Management page for monitoring food requests and allocation fairness.
+ * FoodCircle Admin Request Management page providing strictly read-only visibility
+ * backed by GET /api/v1/admin/requests.
  */
 export default function RequestManagementPage() {
   const navigate = useNavigate()
-  const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
 
-  const [requests, setRequests] = useState(DEMO_ADMIN_REQUESTS)
-  const [statusFilter, setStatusFilter] = useState('All')
+  const [requests, setRequests] = useState([])
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: PAGE_SIZE,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  })
+  const [summaryCounts, setSummaryCounts] = useState({
+    total: 0,
+    pending: 0,
+    approved: 0,
+    completed: 0,
+    rejected: 0,
+  })
+
+  const [statusFilter, setStatusFilter] = useState('')
+  const [pickupStatusFilter, setPickupStatusFilter] = useState('')
   const [dateFilter, setDateFilter] = useState('')
-  const [orgFilter, setOrgFilter] = useState('All')
-  const [flagFilter, setFlagFilter] = useState('All')
   const [currentPage, setCurrentPage] = useState(1)
 
+  const [isLoading, setIsLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
   const [viewingRequest, setViewingRequest] = useState(null)
-  const [relatedView, setRelatedView] = useState(null)
-  const [actionModal, setActionModal] = useState(null)
-  const [feedbackBanner, setFeedbackBanner] = useState(null)
 
-  const receiverOrgOptions = useMemo(() => {
-    const uniqueNames = Array.from(
-      new Set(requests.map((item) => item.receiverOrg.name)),
-    )
-    return [
-      { value: 'All', label: 'All Receiver Organizations' },
-      ...uniqueNames.map((name) => ({ value: name, label: name })),
-    ]
-  }, [requests])
+  const loadRequests = useCallback(async () => {
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const [listRes, totalRes, pendingRes, approvedRes, completedRes, rejectedRes] =
+        await Promise.all([
+          fetchAdminRequests({
+            page: currentPage,
+            limit: PAGE_SIZE,
+            status: statusFilter,
+            pickupStatus: pickupStatusFilter,
+            date: dateFilter,
+          }),
+          fetchAdminRequests({ page: 1, limit: 1 }),
+          fetchAdminRequests({ page: 1, limit: 1, status: 'pending' }),
+          fetchAdminRequests({ page: 1, limit: 1, status: 'approved' }),
+          fetchAdminRequests({ page: 1, limit: 1, status: 'completed' }),
+          fetchAdminRequests({ page: 1, limit: 1, status: 'rejected' }),
+        ])
 
-  const summaryCounts = useMemo(() => {
-    return {
-      total: requests.length,
-      pending: requests.filter((r) => r.requestStatus === 'Pending').length,
-      approved: requests.filter(
-        (r) =>
-          r.requestStatus === 'Approved' ||
-          r.requestStatus === 'Partially Allocated',
-      ).length,
-      rejected: requests.filter((r) => r.requestStatus === 'Rejected').length,
-      cancelled: requests.filter((r) => r.requestStatus === 'Cancelled').length,
-      completed: requests.filter((r) => r.requestStatus === 'Completed').length,
+      setRequests(Array.isArray(listRes?.requests) ? listRes.requests : [])
+      setPagination(
+        listRes?.pagination || {
+          total: 0,
+          page: currentPage,
+          limit: PAGE_SIZE,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+      )
+      setSummaryCounts({
+        total: totalRes?.pagination?.total ?? 0,
+        pending: pendingRes?.pagination?.total ?? 0,
+        approved: approvedRes?.pagination?.total ?? 0,
+        completed: completedRes?.pagination?.total ?? 0,
+        rejected: rejectedRes?.pagination?.total ?? 0,
+      })
+    } catch (error) {
+      setErrorMessage(
+        error?.message || 'Unable to load food request records from the server.',
+      )
+    } finally {
+      setIsLoading(false)
     }
-  }, [requests])
+  }, [currentPage, statusFilter, pickupStatusFilter, dateFilter])
 
-  const filteredRequests = useMemo(() => {
-    const query = headerSearch.trim().toLowerCase()
-    return requests.filter((req) => {
-      if (query) {
-        const matchesId = req.id.toLowerCase().includes(query)
-        const matchesFood = req.donation.title.toLowerCase().includes(query)
-        const matchesOrg = req.receiverOrg.name.toLowerCase().includes(query)
-        if (!matchesId && !matchesFood && !matchesOrg) return false
-      }
-      if (statusFilter !== 'All' && req.requestStatus !== statusFilter) {
-        return false
-      }
-      if (dateFilter && req.requestDate !== dateFilter) {
-        return false
-      }
-      if (orgFilter !== 'All' && req.receiverOrg.name !== orgFilter) {
-        return false
-      }
-      if (flagFilter === 'Flagged' && !req.flagged) {
-        return false
-      }
-      if (flagFilter === 'Unflagged' && req.flagged) {
-        return false
-      }
-      return true
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) loadRequests()
     })
-  }, [requests, headerSearch, statusFilter, dateFilter, orgFilter, flagFilter])
-
-  const totalPages = Math.max(1, Math.ceil(filteredRequests.length / PAGE_SIZE))
-  const safePage = Math.min(currentPage, totalPages)
-  const startIndex = (safePage - 1) * PAGE_SIZE
-  const paginatedRequests = filteredRequests.slice(startIndex, startIndex + PAGE_SIZE)
+    return () => {
+      active = false
+    }
+  }, [loadRequests])
 
   const hasActiveFilters =
-    Boolean(headerSearch.trim()) ||
-    statusFilter !== 'All' ||
-    Boolean(dateFilter) ||
-    orgFilter !== 'All' ||
-    flagFilter !== 'All'
+    Boolean(statusFilter) || Boolean(pickupStatusFilter) || Boolean(dateFilter)
 
   const handleResetFilters = () => {
-    setHeaderSearch?.('')
-    setStatusFilter('All')
+    setStatusFilter('')
+    setPickupStatusFilter('')
     setDateFilter('')
-    setOrgFilter('All')
-    setFlagFilter('All')
     setCurrentPage(1)
-  }
-
-  const handleFilterChange = (setter) => (event) => {
-    setter(event.target.value)
-    setCurrentPage(1)
-  }
-
-  const handleSubmitNote = (targetRequest, noteText) => {
-    const nowLabel = `Today · ${new Date().toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    })}`
-
-    const newNote = {
-      id: `note-${Date.now()}`,
-      author: 'Admin Reviewer (Demo)',
-      createdAt: nowLabel,
-      text: noteText,
-    }
-
-    setRequests((prev) =>
-      prev.map((item) =>
-        item.id === targetRequest.id
-          ? { ...item, adminNotes: [...item.adminNotes, newNote] }
-          : item,
-      ),
-    )
-    setActionModal(null)
-    setFeedbackBanner({
-      title: `Admin note added to ${targetRequest.id} (Demo only)`,
-      message:
-        'Saved in local preview state. Donor allocation choices and reservation state remain untouched.',
-    })
-  }
-
-  const handleSubmitFlag = (targetRequest, reasonText) => {
-    const nextFlagged = !targetRequest.flagged
-
-    setRequests((prev) =>
-      prev.map((item) =>
-        item.id === targetRequest.id
-          ? {
-              ...item,
-              flagged: nextFlagged,
-              flagReason: nextFlagged ? reasonText : '',
-            }
-          : item,
-      ),
-    )
-    setActionModal(null)
-    setFeedbackBanner({
-      title: nextFlagged
-        ? `Request ${targetRequest.id} flagged for review (Demo only)`
-        : `Flag cleared on ${targetRequest.id} (Demo only)`,
-      message: nextFlagged
-        ? `Marked for oversight check ("${reasonText}"). Donor allocation control was not modified.`
-        : 'Removed review flag in local sample state.',
-    })
   }
 
   return (
@@ -207,101 +142,64 @@ export default function RequestManagementPage() {
       <PageHeading
         eyebrow="Admin Workspace"
         title="Request Management"
-        subtitle="Monitor food requests and oversee fair food allocation."
+        subtitle="Read-only monitoring of receiver food requests and donor-controlled allocations."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
-        actions={
-          <Badge variant="warning" size="sm">
-            Demo Data Only
-          </Badge>
-        }
       />
 
-      {/* Governance & Monitoring Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-brand-yellow bg-brand-yellow/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+      {/* Governance Rule Notice */}
+      <div className="flex items-start gap-3 rounded-2xl border border-brand-primary/25 bg-brand-sage/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
         <p>
-          <strong>Oversight Role (Demo):</strong> Administrators monitor requests, split
-          allocations, and flags for fairness—without requesting food or overriding a donor&apos;s
-          decision to accept a single receiver or split quantities across organizations.
+          <strong>Read-Only Request Oversight:</strong> Administrators monitor request fairness
+          and pickup progression, but cannot submit food requests, reserve portions, or override
+          donor allocation decisions.
         </p>
       </div>
 
-      {/* Feedback Banner */}
-      {feedbackBanner && (
-        <div
-          role="status"
-          className="flex items-start justify-between gap-3 rounded-2xl border border-brand-primary/35 bg-brand-sage/70 px-4 py-3.5 text-sm text-brand-forest"
-        >
-          <div className="flex items-start gap-2.5">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-            <div>
-              <p className="font-bold">{feedbackBanner.title}</p>
-              <p className="mt-0.5 text-xs opacity-90 sm:text-sm">
-                {feedbackBanner.message}
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setFeedbackBanner(null)}
-            className="text-xs font-semibold underline hover:no-underline cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      )}
-
-      {/* Six Summary Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {/* Summary Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <AdminSummaryCard
           icon={ClipboardList}
           label="Total Requests"
-          value={`${summaryCounts.total} (Demo)`}
-          note="Sample count"
+          value={summaryCounts.total}
+          note="All submissions"
           tint="bg-brand-cream border-brand-border"
         />
         <AdminSummaryCard
           icon={Clock}
-          label="Pending Requests"
-          value={`${summaryCounts.pending} (Demo)`}
-          note="Sample count"
+          label="Pending"
+          value={summaryCounts.pending}
+          note="Awaiting donor"
           tint="bg-brand-yellow/45 border-brand-yellow"
         />
         <AdminSummaryCard
-          icon={ThumbsUp}
-          label="Approved Requests"
-          value={`${summaryCounts.approved} (Demo)`}
-          note="Includes partial splits"
+          icon={CheckCircle2}
+          label="Approved"
+          value={summaryCounts.approved}
+          note="Reserved by donor"
           tint="bg-brand-sage/55 border-brand-primary/20"
         />
         <AdminSummaryCard
           icon={XCircle}
-          label="Rejected Requests"
-          value={`${summaryCounts.rejected} (Demo)`}
-          note="Sample count"
-          tint="bg-white border-brand-border"
-        />
-        <AdminSummaryCard
-          icon={Ban}
-          label="Cancelled Requests"
-          value={`${summaryCounts.cancelled} (Demo)`}
-          note="Sample count"
+          label="Rejected"
+          value={summaryCounts.rejected}
+          note="Declined by donor"
           tint="bg-white border-brand-border"
         />
         <AdminSummaryCard
           icon={CheckCircle2}
-          label="Completed Requests"
-          value={`${summaryCounts.completed} (Demo)`}
-          note="Sample count"
-          tint="bg-brand-sage/45 border-brand-primary/20"
+          label="Completed"
+          value={summaryCounts.completed}
+          note="Handed over"
+          tint="bg-brand-cream border-brand-border"
         />
       </div>
 
       {/* Filters Card */}
       <Card
         title="Filter Requests"
-        subtitle="Filter sample requests by status, submission date, receiver organization, or oversight flags."
+        subtitle="Filter food requests by request status, pickup progress, or submission date."
         headerAction={
           hasActiveFilters && (
             <Button
@@ -315,301 +213,207 @@ export default function RequestManagementPage() {
           )
         }
       >
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 sm:grid-cols-3">
           <Select
             label="Request Status"
             value={statusFilter}
-            onChange={handleFilterChange(setStatusFilter)}
-            options={ADMIN_REQUEST_STATUS_OPTIONS}
+            onChange={(event) => {
+              setStatusFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={REQUEST_STATUS_FILTER_OPTIONS}
+          />
+          <Select
+            label="Pickup Progress"
+            value={pickupStatusFilter}
+            onChange={(event) => {
+              setPickupStatusFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={[
+              { value: '', label: 'All Pickup Stages' },
+              { value: 'not_scheduled', label: 'Not Scheduled' },
+              ...ADMIN_PICKUP_STATUS_FILTER_OPTIONS.filter((opt) => opt.value !== ''),
+            ]}
           />
           <Input
-            label="Date"
+            label="Request Date"
             type="date"
             value={dateFilter}
-            onChange={handleFilterChange(setDateFilter)}
-          />
-          <Select
-            label="Receiver Organization"
-            value={orgFilter}
-            onChange={handleFilterChange(setOrgFilter)}
-            options={receiverOrgOptions}
-          />
-          <Select
-            label="Flagged Requests"
-            value={flagFilter}
-            onChange={handleFilterChange(setFlagFilter)}
-            options={ADMIN_FLAG_FILTER_OPTIONS}
+            onChange={(event) => {
+              setDateFilter(event.target.value)
+              setCurrentPage(1)
+            }}
           />
         </div>
       </Card>
 
-      {/* Request Management Table */}
+      {errorMessage && (
+        <Card className="border-red-200 bg-red-50/70">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5 text-sm text-red-900">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+              <p>{errorMessage}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadRequests}>
+              Retry
+            </Button>
+          </div>
+        </Card>
+      )}
+
+      {/* Requests Table */}
       <Card
-        title="Food Requests Directory (Sample Data)"
-        subtitle={`Showing ${filteredRequests.length} matching sample request${
-          filteredRequests.length === 1 ? '' : 's'
+        title="Monitored Food Requests"
+        subtitle={`Showing ${requests.length} of ${pagination.total} request${
+          pagination.total === 1 ? '' : 's'
         }`}
         padding="none"
       >
-        {filteredRequests.length === 0 ? (
+        {isLoading ? (
+          <div className="py-12">
+            <LoadingSpinner label="Loading platform food requests..." />
+          </div>
+        ) : requests.length === 0 ? (
           <div className="p-6">
             <EmptyState
               icon={<ClipboardList className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
-              title="No sample requests match your filters"
-              description="Try clearing the date, status, organization, or flag filters to view sample requests."
+              title="No requests match your filters"
+              description="Try clearing the date or status filters to inspect all recorded food requests."
               action={
-                <Button variant="secondary" size="sm" onClick={handleResetFilters}>
-                  Reset Filters
-                </Button>
+                hasActiveFilters && (
+                  <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+                    Reset Filters
+                  </Button>
+                )
               }
             />
           </div>
         ) : (
           <>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[1140px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[1040px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-brand-border bg-brand-cream/75 text-xs font-semibold text-brand-muted">
-                    <th className="px-4 py-3.5">Request ID</th>
                     <th className="px-4 py-3.5">Food Donation</th>
                     <th className="px-4 py-3.5">Receiver Organization</th>
-                    <th className="px-4 py-3.5">Requested Quantity</th>
-                    <th className="px-4 py-3.5">Beneficiary Count</th>
-                    <th className="px-4 py-3.5">Request Date</th>
-                    <th className="px-4 py-3.5">Preferred Pickup Time</th>
-                    <th className="px-4 py-3.5">Request Status</th>
-                    <th className="px-4 py-3.5 text-right">Actions</th>
+                    <th className="px-4 py-3.5">Requested / Approved</th>
+                    <th className="px-4 py-3.5">Beneficiaries</th>
+                    <th className="px-4 py-3.5">Preferred Pickup</th>
+                    <th className="px-4 py-3.5">Status</th>
+                    <th className="px-4 py-3.5">Pickup Progress</th>
+                    <th className="px-4 py-3.5 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-border bg-white">
-                  {paginatedRequests.map((req) => (
-                    <tr
-                      key={req.id}
-                      className={`transition-colors hover:bg-brand-cream/40 ${
-                        req.flagged ? 'bg-amber-50/40' : ''
-                      }`}
-                    >
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <p className="font-bold text-brand-forest">{req.id}</p>
-                        {req.flagged && (
-                          <Badge
-                            variant="danger"
-                            size="sm"
-                            icon={<Flag className="h-3 w-3" />}
-                            className="mt-1"
-                          >
-                            Flagged
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="font-semibold text-brand-text">
-                          {req.donation.title}
-                        </p>
-                        <p className="text-xs text-brand-muted">
-                          {req.donation.donorName} · {req.donation.category}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <p className="font-medium text-brand-text">
-                          {req.receiverOrg.name}
-                        </p>
-                        <p className="text-xs text-brand-muted">
-                          {req.receiverOrg.type}
-                        </p>
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <p className="font-semibold text-brand-text">
-                          {req.requestedQuantity}
-                        </p>
-                        {req.requestStatus === 'Partially Allocated' && (
-                          <p className="text-xs font-medium text-brand-forest">
-                            Allocated: {req.allocatedQuantity}
+                  {requests.map((req) => {
+                    const reqMeta = getRequestStatusMeta(req.status)
+                    const pickupMeta = getPickupStatusMeta(req.pickupStatus)
+                    const unit = req.donation?.unit || 'units'
+
+                    return (
+                      <tr
+                        key={req.id}
+                        className="transition-colors hover:bg-brand-cream/40"
+                      >
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-brand-text">
+                            {req.donation?.foodName || 'Food Donation'}
                           </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
-                        {req.beneficiaryCount} beneficiaries
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
-                        {req.requestDate}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
-                        {req.preferredPickupTime}
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <Badge
-                          variant={REQUEST_STATUS_BADGE[req.requestStatus] || 'neutral'}
-                          size="sm"
-                          dot
-                        >
-                          {req.requestStatus}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3.5">
-                        <div className="flex flex-wrap items-center justify-end gap-1">
+                          <p className="text-xs text-brand-muted">
+                            Donor:{' '}
+                            {req.donation?.donor?.organizationName ||
+                              req.donation?.donor?.fullName ||
+                              'Verified Donor'}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <p className="font-semibold text-brand-text">
+                            {req.receiver?.organizationName ||
+                              req.receiver?.fullName ||
+                              'Receiver'}
+                          </p>
+                          <p className="text-xs text-brand-muted">
+                            {req.receiver?.organizationType || 'Organization'}
+                          </p>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-brand-forest tabular-nums sm:text-sm">
+                          {req.requestedQuantity} {unit}{' '}
+                          <span className="font-normal text-brand-muted">
+                            ({req.approvedQuantity ?? 0} appr.)
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-xs font-semibold text-brand-text tabular-nums sm:text-sm">
+                          {req.beneficiaryCount} people
+                        </td>
+                        <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
+                          {formatDateTimeLabel(req.preferredPickupTime)}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant={reqMeta.tone} size="sm" dot>
+                            {reqMeta.label}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant={pickupMeta.tone} size="sm">
+                            {pickupMeta.label}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5 text-right">
                           <Button
                             variant="ghost"
                             size="sm"
-                            title="View Request"
-                            aria-label={`View request ${req.id}`}
+                            leftIcon={<Eye className="h-3.5 w-3.5" />}
                             onClick={() => setViewingRequest(req)}
                           >
-                            <Eye className="h-4 w-4" aria-hidden="true" />
+                            Inspect
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="View Donation"
-                            aria-label={`View donation for ${req.id}`}
-                            onClick={() =>
-                              setRelatedView({ request: req, viewMode: 'donation' })
-                            }
-                          >
-                            <Package className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="View Receiver Organization"
-                            aria-label={`View receiver organization for ${req.id}`}
-                            onClick={() =>
-                              setRelatedView({ request: req, viewMode: 'organization' })
-                            }
-                          >
-                            <Building2 className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            title="View Allocation Details"
-                            aria-label={`View allocation details for ${req.id}`}
-                            onClick={() =>
-                              setRelatedView({ request: req, viewMode: 'allocation' })
-                            }
-                          >
-                            <Scale className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                          <Button
-                            variant={req.flagged ? 'outline' : 'ghost'}
-                            size="sm"
-                            title={req.flagged ? 'Clear Flag' : 'Flag Request'}
-                            aria-label={
-                              req.flagged
-                                ? `Clear flag on ${req.id}`
-                                : `Flag request ${req.id}`
-                            }
-                            onClick={() => setActionModal({ request: req, mode: 'flag' })}
-                          >
-                            <Flag
-                              className={`h-4 w-4 ${
-                                req.flagged ? 'text-red-600' : 'text-brand-muted'
-                              }`}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            leftIcon={<StickyNote className="h-3.5 w-3.5" />}
-                            onClick={() => setActionModal({ request: req, mode: 'note' })}
-                          >
-                            Note
-                            {req.adminNotes.length > 0
-                              ? ` (${req.adminNotes.length})`
-                              : ''}
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
             </div>
 
-            {/* Pagination Footer */}
-            <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-brand-muted sm:text-sm">
-                Showing{' '}
-                <strong className="text-brand-text">
-                  {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, filteredRequests.length)}
-                </strong>{' '}
-                of <strong className="text-brand-text">{filteredRequests.length}</strong> sample
-                requests
-              </p>
+            {pagination.totalPages > 1 && (
+              <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-brand-muted sm:text-sm">
+                  Page <strong className="text-brand-text">{pagination.page}</strong> of{' '}
+                  <strong className="text-brand-text">{pagination.totalPages}</strong> (
+                  {pagination.total} requests)
+                </p>
 
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage <= 1}
-                  leftIcon={<ChevronLeft className="h-4 w-4" />}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </Button>
-
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    aria-current={pageNum === safePage ? 'page' : undefined}
-                    onClick={() => setCurrentPage(pageNum)}
-                    className={`h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      pageNum === safePage
-                        ? 'bg-brand-primary text-white shadow-xs'
-                        : 'border border-brand-border bg-white text-brand-text hover:bg-brand-surface'
-                    }`}
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasPrevPage}
+                    leftIcon={<ChevronLeft className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage >= totalPages}
-                  rightIcon={<ChevronRight className="h-4 w-4" />}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                </Button>
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasNextPage}
+                    rightIcon={<ChevronRight className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </Card>
 
-      {/* Full Request Monitoring Details Modal */}
       <RequestMonitorDetailsModal
         request={viewingRequest}
         isOpen={Boolean(viewingRequest)}
         onClose={() => setViewingRequest(null)}
-        onOpenNote={(req) => setActionModal({ request: req, mode: 'note' })}
-        onToggleFlag={(req) => setActionModal({ request: req, mode: 'flag' })}
-      />
-
-      {/* View Donation / Receiver Organization / Allocation Details Snapshot Modal */}
-      <RequestRelatedModal
-        request={relatedView?.request || null}
-        viewMode={relatedView?.viewMode || null}
-        isOpen={Boolean(relatedView)}
-        onClose={() => setRelatedView(null)}
-      />
-
-      {/* Add Admin Note / Flag Request Modal */}
-      <RequestNoteFlagModal
-        key={
-          actionModal
-            ? `${actionModal.request.id}-${actionModal.mode}`
-            : 'req-action-closed'
-        }
-        request={actionModal?.request || null}
-        mode={actionModal?.mode || null}
-        isOpen={Boolean(actionModal)}
-        onClose={() => setActionModal(null)}
-        onSubmitNote={handleSubmitNote}
-        onSubmitFlag={handleSubmitFlag}
       />
     </div>
   )

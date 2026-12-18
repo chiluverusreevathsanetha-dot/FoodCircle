@@ -1,22 +1,28 @@
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { DashboardHeader, DashboardSidebar } from '../components/layout'
 import { useAuth } from '../context'
-import { DEMO_ADMIN_NOTIFICATIONS } from '../data/adminNotificationsData.js'
-import { DEMO_DONOR_NOTIFICATIONS } from '../data/donorNotificationsData.js'
-import { DEMO_RECEIVER_NOTIFICATIONS } from '../data/receiverNotificationsData.js'
+import {
+  fetchMyNotifications,
+  getNotificationTargetPath,
+  markAllMyNotificationsRead,
+  markMyNotificationRead,
+  onNotificationSync,
+  subscribeToNotificationEvents,
+} from '../services'
+import { formatDateTimeLabel } from '../utils'
 
 const DEFAULT_USERS = {
   donor: {
     name: 'Donor Member',
     email: 'donor@foodcircle.example',
-    organization: 'GreenLeaf Kitchen (Demo)',
+    organization: '',
     role: 'donor',
   },
   receiver: {
     name: 'Receiver Member',
     email: 'receiver@foodcircle.example',
-    organization: 'Asha Kiran Children’s Home (Demo)',
+    organization: '',
     role: 'receiver',
   },
   admin: {
@@ -28,39 +34,6 @@ const DEFAULT_USERS = {
 }
 
 const SEARCH_HIDDEN_PATHS = new Set(['/receiver/discover', '/receiver/saved'])
-
-function getRoleHeaderNotifications(role) {
-  if (role === 'admin') {
-    return DEMO_ADMIN_NOTIFICATIONS.slice(0, 4).map((item) => ({
-      id: item.id,
-      title: item.title,
-      message: item.description,
-      time: item.dateTime,
-      read: item.read,
-      targetPath: item.targetPath || '/admin/notifications',
-    }))
-  }
-
-  if (role === 'receiver') {
-    return DEMO_RECEIVER_NOTIFICATIONS.slice(0, 4).map((item) => ({
-      id: item.id,
-      title: item.title,
-      message: item.description,
-      time: item.timestamp,
-      read: item.isRead,
-      targetPath: item.targetPath || '/receiver/notifications',
-    }))
-  }
-
-  return DEMO_DONOR_NOTIFICATIONS.slice(0, 4).map((item) => ({
-    id: item.id,
-    title: item.title,
-    message: item.description,
-    time: item.timestamp,
-    read: item.isRead,
-    targetPath: item.targetPath || '/donor/notifications',
-  }))
-}
 
 /**
  * Reusable role-aware dashboard shell combining DashboardSidebar, DashboardHeader, and <Outlet />.
@@ -74,12 +47,13 @@ export default function DashboardLayout({
 }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const { user: authUser, logout } = useAuth()
+  const { user: authUser, isAuthenticated, logout } = useAuth()
 
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchValue, setSearchValue] = useState('')
-  const [readIds, setReadIds] = useState(() => new Set())
+  const [headerNotifications, setHeaderNotifications] = useState([])
+  const [unreadCount, setUnreadCount] = useState(0)
 
   const fallbackUser = user || DEFAULT_USERS[role] || DEFAULT_USERS.donor
   const activeUser = authUser
@@ -94,12 +68,58 @@ export default function DashboardLayout({
     : fallbackUser
   const showHeaderSearch = !SEARCH_HIDDEN_PATHS.has(location.pathname)
 
-  const notifications = useMemo(() => {
-    return getRoleHeaderNotifications(role).map((item) => ({
-      ...item,
-      read: item.read || readIds.has(item.id),
-    }))
-  }, [role, readIds])
+  const refreshHeaderNotifications = useCallback(async () => {
+    if (!isAuthenticated || !authUser?.id) {
+      setHeaderNotifications([])
+      setUnreadCount(0)
+      return
+    }
+    try {
+      const response = await fetchMyNotifications({ page: 1, limit: 5 })
+      const list = Array.isArray(response?.notifications)
+        ? response.notifications
+        : []
+      setHeaderNotifications(
+        list.map((item) => ({
+          id: item.id,
+          title: item.title,
+          message: item.message,
+          time: formatDateTimeLabel(item.createdAt),
+          read: Boolean(item.isRead),
+          type: item.type,
+          relatedDonation: item.relatedDonation,
+          relatedRequest: item.relatedRequest,
+          targetPath:
+            getNotificationTargetPath(item, authUser.role || role) ||
+            `/${role}/notifications`,
+        })),
+      )
+      setUnreadCount(
+        typeof response?.unreadCount === 'number' ? response.unreadCount : 0,
+      )
+    } catch {
+      // Fail gracefully in header without interrupting dashboard navigation
+    }
+  }, [isAuthenticated, authUser, role])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) refreshHeaderNotifications()
+    })
+    const unsubscribeSync = onNotificationSync(() => {
+      if (active) refreshHeaderNotifications()
+    })
+    const unsubscribeRealtime = subscribeToNotificationEvents(() => {
+      if (active) refreshHeaderNotifications()
+    })
+
+    return () => {
+      active = false
+      unsubscribeSync()
+      unsubscribeRealtime()
+    }
+  }, [refreshHeaderNotifications])
 
   const handleNavigate = (path) => {
     setSearchValue('')
@@ -109,27 +129,32 @@ export default function DashboardLayout({
   }
 
   const handleLogout = () => {
+    setHeaderNotifications([])
+    setUnreadCount(0)
     logout('')
     setSearchValue('')
     setMobileOpen(false)
     navigate('/login', { replace: true })
   }
 
-  const handleMarkAllRead = () => {
-    setReadIds((prev) => {
-      const next = new Set(prev)
-      notifications.forEach((item) => next.add(item.id))
-      return next
-    })
+  const handleMarkAllRead = async () => {
+    if (!isAuthenticated || unreadCount === 0) return
+    try {
+      await markAllMyNotificationsRead()
+    } catch {
+      // Sync effect refreshes accurate server state if needed
+    }
   }
 
-  const handleNotificationClick = (clicked) => {
-    setReadIds((prev) => {
-      const next = new Set(prev)
-      next.add(clicked.id)
-      return next
-    })
-    handleNavigate(clicked.targetPath || `/${role}/notifications`)
+  const handleNotificationClick = async (clicked) => {
+    if (clicked?.id && !clicked.read) {
+      try {
+        await markMyNotificationRead(clicked.id)
+      } catch {
+        // Still allow navigation
+      }
+    }
+    handleNavigate(clicked?.targetPath || `/${role}/notifications`)
   }
 
   return (
@@ -155,7 +180,8 @@ export default function DashboardLayout({
           searchValue={searchValue}
           onSearchChange={setSearchValue}
           onOpenMobileMenu={() => setMobileOpen(true)}
-          notifications={notifications}
+          notifications={headerNotifications}
+          unreadCount={unreadCount}
           onNotificationClick={handleNotificationClick}
           onMarkAllRead={handleMarkAllRead}
           user={activeUser}

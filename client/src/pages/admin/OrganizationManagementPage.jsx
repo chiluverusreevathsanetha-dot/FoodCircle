@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
-import { useNavigate, useOutletContext } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom'
 import {
+  AlertTriangle,
   Ban,
   Building2,
   CheckCircle2,
@@ -9,7 +10,6 @@ import {
   Clock,
   Eye,
   RotateCcw,
-  ShieldAlert,
   ShieldCheck,
   ShieldOff,
   XCircle,
@@ -24,128 +24,189 @@ import {
   Button,
   Card,
   EmptyState,
+  Input,
+  LoadingSpinner,
   PageHeading,
   Select,
 } from '../../components/common'
 import {
-  DEMO_ADMIN_ORGANIZATIONS,
-  ORG_STATUS_FILTER_OPTIONS,
-  ORG_TYPE_FILTER_OPTIONS,
-  ORG_VERIFICATION_FILTER_OPTIONS,
-} from '../../data/adminOrganizationsData.js'
+  ADMIN_ORG_TYPE_FILTER_OPTIONS,
+  decideAdminOrganization,
+  fetchAdminOrganizationDetails,
+  fetchAdminOrganizations,
+  getOrgApprovalMeta,
+  getUserAccountStatusMeta,
+  ORG_APPROVAL_FILTER_OPTIONS,
+  updateAdminUserStatus,
+  USER_VERIFIED_FILTER_OPTIONS,
+} from '../../services'
+import { formatDateTimeLabel } from '../../utils'
 
-const PAGE_SIZE = 5
-
-const STATUS_BADGE_MAP = {
-  Approved: 'success',
-  'Pending Review': 'warning',
-  Suspended: 'danger',
-  Rejected: 'danger',
-}
-
-const ACTION_OUTCOME_MAP = {
-  approve: { nextStatus: 'Approved', verb: 'Approved' },
-  reject: { nextStatus: 'Rejected', verb: 'Rejected' },
-  suspend: { nextStatus: 'Suspended', verb: 'Suspended' },
-  reactivate: { nextStatus: 'Approved', verb: 'Reactivated' },
-}
+const PAGE_SIZE = 10
 
 /**
- * FoodCircle Admin Organization Management page using sample data inside Admin Dashboard Layout.
+ * FoodCircle Admin Organization Management page backed by /api/v1/admin/organizations endpoints.
  */
 export default function OrganizationManagementPage() {
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const { headerSearch = '', setHeaderSearch } = useOutletContext() || {}
 
-  const [organizations, setOrganizations] = useState(DEMO_ADMIN_ORGANIZATIONS)
-  const [typeFilter, setTypeFilter] = useState('All')
-  const [statusFilter, setStatusFilter] = useState('All')
-  const [verificationFilter, setVerificationFilter] = useState('All')
+  const [organizations, setOrganizations] = useState([])
+  const [pagination, setPagination] = useState({
+    total: 0,
+    page: 1,
+    limit: PAGE_SIZE,
+    totalPages: 1,
+    hasNextPage: false,
+    hasPrevPage: false,
+  })
+  const [summaryCounts, setSummaryCounts] = useState({
+    total: 0,
+    approved: 0,
+    pending: 0,
+    suspended: 0,
+  })
+
+  const [searchInput, setSearchInput] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
+  const [approvalFilter, setApprovalFilter] = useState(
+    () => searchParams.get('approvalStatus') || '',
+  )
+  const [verificationFilter, setVerificationFilter] = useState('')
   const [currentPage, setCurrentPage] = useState(1)
+
+  const [isLoading, setIsLoading] = useState(true)
+  const [errorMessage, setErrorMessage] = useState('')
 
   const [viewingOrg, setViewingOrg] = useState(null)
   const [pendingAction, setPendingAction] = useState(null)
+  const [actionSubmitting, setActionSubmitting] = useState(false)
+  const [actionError, setActionError] = useState('')
   const [feedbackBanner, setFeedbackBanner] = useState(null)
 
-  const summaryCounts = useMemo(() => {
-    const total = organizations.length
-    const approved = organizations.filter((o) => o.accountStatus === 'Approved').length
-    const pending = organizations.filter((o) => o.accountStatus === 'Pending Review').length
-    const suspended = organizations.filter((o) => o.accountStatus === 'Suspended').length
-    return { total, approved, pending, suspended }
-  }, [organizations])
+  const effectiveSearch = (searchInput || headerSearch).trim()
 
-  const filteredOrgs = useMemo(() => {
-    const query = headerSearch.trim().toLowerCase()
-    return organizations.filter((org) => {
-      if (query) {
-        const matchesName = org.organizationName.toLowerCase().includes(query)
-        const matchesContact = org.contactPerson.toLowerCase().includes(query)
-        const matchesLocation = org.location.toLowerCase().includes(query)
-        if (!matchesName && !matchesContact && !matchesLocation) return false
-      }
-      if (typeFilter !== 'All' && org.organizationType !== typeFilter) {
-        return false
-      }
-      if (statusFilter !== 'All' && org.accountStatus !== statusFilter) {
-        return false
-      }
-      if (verificationFilter === 'Verified' && !org.emailVerified) {
-        return false
-      }
-      if (verificationFilter === 'Pending' && org.emailVerified) {
-        return false
-      }
-      return true
+  const loadOrganizations = useCallback(async () => {
+    setIsLoading(true)
+    setErrorMessage('')
+    try {
+      const [listRes, totalRes, approvedRes, pendingRes, suspendedRes] =
+        await Promise.all([
+          fetchAdminOrganizations({
+            page: currentPage,
+            limit: PAGE_SIZE,
+            organizationType: typeFilter,
+            approvalStatus: approvalFilter,
+            isEmailVerified: verificationFilter,
+            search: effectiveSearch,
+          }),
+          fetchAdminOrganizations({ page: 1, limit: 1 }),
+          fetchAdminOrganizations({ page: 1, limit: 1, approvalStatus: 'approved' }),
+          fetchAdminOrganizations({ page: 1, limit: 1, approvalStatus: 'pending' }),
+          fetchAdminOrganizations({ page: 1, limit: 1, accountStatus: 'suspended' }),
+        ])
+
+      setOrganizations(
+        Array.isArray(listRes?.organizations) ? listRes.organizations : [],
+      )
+      setPagination(
+        listRes?.pagination || {
+          total: 0,
+          page: currentPage,
+          limit: PAGE_SIZE,
+          totalPages: 1,
+          hasNextPage: false,
+          hasPrevPage: false,
+        },
+      )
+      setSummaryCounts({
+        total: totalRes?.pagination?.total ?? 0,
+        approved: approvedRes?.pagination?.total ?? 0,
+        pending: pendingRes?.pagination?.total ?? 0,
+        suspended: suspendedRes?.pagination?.total ?? 0,
+      })
+    } catch (error) {
+      setErrorMessage(
+        error?.message || 'Unable to load receiver organizations right now.',
+      )
+    } finally {
+      setIsLoading(false)
+    }
+  }, [currentPage, typeFilter, approvalFilter, verificationFilter, effectiveSearch])
+
+  useEffect(() => {
+    let active = true
+    Promise.resolve().then(() => {
+      if (active) loadOrganizations()
     })
-  }, [organizations, headerSearch, typeFilter, statusFilter, verificationFilter])
-
-  const totalPages = Math.max(1, Math.ceil(filteredOrgs.length / PAGE_SIZE))
-  const safePage = Math.min(currentPage, totalPages)
-  const startIndex = (safePage - 1) * PAGE_SIZE
-  const paginatedOrgs = filteredOrgs.slice(startIndex, startIndex + PAGE_SIZE)
+    return () => {
+      active = false
+    }
+  }, [loadOrganizations])
 
   const hasActiveFilters =
-    Boolean(headerSearch.trim()) ||
-    typeFilter !== 'All' ||
-    statusFilter !== 'All' ||
-    verificationFilter !== 'All'
+    Boolean(effectiveSearch) ||
+    Boolean(typeFilter) ||
+    Boolean(approvalFilter) ||
+    Boolean(verificationFilter)
 
   const handleResetFilters = () => {
+    setSearchInput('')
+    setTypeFilter('')
+    setApprovalFilter('')
+    setVerificationFilter('')
+    setCurrentPage(1)
     setHeaderSearch?.('')
-    setTypeFilter('All')
-    setStatusFilter('All')
-    setVerificationFilter('All')
-    setCurrentPage(1)
+    if (searchParams.has('approvalStatus')) {
+      setSearchParams({}, { replace: true })
+    }
   }
 
-  const handleFilterChange = (setter) => (event) => {
-    setter(event.target.value)
-    setCurrentPage(1)
+  const handleViewDetails = async (orgRow) => {
+    setViewingOrg(orgRow)
+    try {
+      const res = await fetchAdminOrganizationDetails(orgRow.id)
+      if (res?.organization) setViewingOrg(res.organization)
+    } catch {
+      // Keep basic row fields open on transient error
+    }
   }
 
-  const openActionModal = (organization, actionType) => {
-    setPendingAction({ organization, actionType })
-  }
+  const handleConfirmAction = async (organization, actionType, note) => {
+    setActionSubmitting(true)
+    setActionError('')
+    try {
+      let res
+      if (actionType === 'approve' || actionType === 'reject') {
+        res = await decideAdminOrganization(organization.id, {
+          action: actionType,
+          reason: note,
+        })
+      } else {
+        const nextAccountStatus =
+          actionType === 'suspend' ? 'suspended' : 'active'
+        res = await updateAdminUserStatus(organization.id, {
+          accountStatus: nextAccountStatus,
+          reason: note,
+        })
+      }
 
-  const handleConfirmAction = (organization, actionType, note) => {
-    const outcome = ACTION_OUTCOME_MAP[actionType]
-    if (!outcome) return
-
-    setOrganizations((prev) =>
-      prev.map((item) =>
-        item.id === organization.id
-          ? { ...item, accountStatus: outcome.nextStatus }
-          : item,
-      ),
-    )
-    setPendingAction(null)
-    setFeedbackBanner({
-      title: `${outcome.verb} ${organization.organizationName} (Demo only)`,
-      message: `Organization status updated to "${outcome.nextStatus}" in local frontend state${
-        note ? ` (Note: "${note}")` : ''
-      }. No real organization records were altered.`,
-    })
+      setPendingAction(null)
+      setFeedbackBanner({
+        title: `Organization ${actionType} completed`,
+        message:
+          res?.message ||
+          `${organization.organizationName || organization.fullName} updated successfully.`,
+      })
+      await loadOrganizations()
+    } catch (error) {
+      setActionError(
+        error?.message || `Unable to ${actionType} this organization right now.`,
+      )
+    } finally {
+      setActionSubmitting(false)
+    }
   }
 
   return (
@@ -153,27 +214,22 @@ export default function OrganizationManagementPage() {
       <PageHeading
         eyebrow="Admin Workspace"
         title="Organization Management"
-        subtitle="Review and manage organizations registered on FoodCircle."
+        subtitle="Review and approve receiver organizations registered on FoodCircle."
         onBack={() => navigate('/admin/dashboard')}
         backLabel="Back to Admin Overview"
-        actions={
-          <Badge variant="warning" size="sm">
-            Demo Data Only
-          </Badge>
-        }
       />
 
-      {/* Demo & Approval Policy Notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-brand-yellow bg-brand-yellow/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" aria-hidden="true" />
+      {/* Distinct Policy Reminder */}
+      <div className="flex items-start gap-3 rounded-2xl border border-brand-primary/25 bg-brand-sage/45 px-4 py-3 text-xs text-brand-forest sm:text-sm">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
         <p>
-          <strong>Demo Review Directory:</strong> Email verification and organization approval are
-          tracked separately—verifying an email address does not automatically approve an
-          organization. All entries and actions here use sample frontend state only.
+          <strong>Separate Email &amp; Organization Review:</strong> Email verification confirms the
+          inbox only. Organizations still require explicit administrator approval before they can
+          request food donations.
         </p>
       </div>
 
-      {/* Feedback Banner */}
+      {/* Action Feedback Banner */}
       {feedbackBanner && (
         <div
           role="status"
@@ -203,29 +259,29 @@ export default function OrganizationManagementPage() {
         <AdminSummaryCard
           icon={Building2}
           label="Total Organizations"
-          value={`${summaryCounts.total} (Demo)`}
-          note="Sample count"
+          value={summaryCounts.total}
+          note="Receiver accounts"
           tint="bg-brand-cream border-brand-border"
         />
         <AdminSummaryCard
-          icon={ShieldCheck}
+          icon={CheckCircle2}
           label="Approved Organizations"
-          value={`${summaryCounts.approved} (Demo)`}
-          note="Sample count"
+          value={summaryCounts.approved}
+          note="Org review passed"
           tint="bg-brand-sage/55 border-brand-primary/20"
         />
         <AdminSummaryCard
           icon={Clock}
           label="Pending Review"
-          value={`${summaryCounts.pending} (Demo)`}
-          note="Sample count"
+          value={summaryCounts.pending}
+          note="Awaiting admin review"
           tint="bg-brand-yellow/45 border-brand-yellow"
         />
         <AdminSummaryCard
           icon={Ban}
           label="Suspended Organizations"
-          value={`${summaryCounts.suspended} (Demo)`}
-          note="Sample count"
+          value={summaryCounts.suspended}
+          note="Account suspended"
           tint="bg-white border-brand-border"
         />
       </div>
@@ -233,7 +289,7 @@ export default function OrganizationManagementPage() {
       {/* Filters Card */}
       <Card
         title="Filter Organizations"
-        subtitle="Filter sample organizations by category, approval status, or email verification."
+        subtitle="Filter by search, organization type, approval status, or email verification."
         headerAction={
           hasActiveFilters && (
             <Button
@@ -247,46 +303,90 @@ export default function OrganizationManagementPage() {
           )
         }
       >
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Input
+            label="Search Organization or Contact"
+            placeholder="Org name, contact, email..."
+            value={searchInput}
+            onChange={(event) => {
+              setSearchInput(event.target.value)
+              setCurrentPage(1)
+            }}
+          />
           <Select
             label="Organization Type"
             value={typeFilter}
-            onChange={handleFilterChange(setTypeFilter)}
-            options={ORG_TYPE_FILTER_OPTIONS}
+            onChange={(event) => {
+              setTypeFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={ADMIN_ORG_TYPE_FILTER_OPTIONS}
           />
           <Select
-            label="Account Status"
-            value={statusFilter}
-            onChange={handleFilterChange(setStatusFilter)}
-            options={ORG_STATUS_FILTER_OPTIONS}
+            label="Approval Status"
+            value={approvalFilter}
+            onChange={(event) => {
+              const val = event.target.value
+              setApprovalFilter(val)
+              setCurrentPage(1)
+              if (val) {
+                setSearchParams({ approvalStatus: val }, { replace: true })
+              } else {
+                setSearchParams({}, { replace: true })
+              }
+            }}
+            options={ORG_APPROVAL_FILTER_OPTIONS}
           />
           <Select
-            label="Verification Status"
+            label="Email Verification"
             value={verificationFilter}
-            onChange={handleFilterChange(setVerificationFilter)}
-            options={ORG_VERIFICATION_FILTER_OPTIONS}
+            onChange={(event) => {
+              setVerificationFilter(event.target.value)
+              setCurrentPage(1)
+            }}
+            options={USER_VERIFIED_FILTER_OPTIONS}
           />
         </div>
       </Card>
 
+      {errorMessage && (
+        <Card className="border-red-200 bg-red-50/70">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-2.5 text-sm text-red-900">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-red-600" aria-hidden="true" />
+              <p>{errorMessage}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={loadOrganizations}>
+              Retry
+            </Button>
+          </div>
+        </Card>
+      )}
+
       {/* Organization Table */}
       <Card
-        title="Registered Organizations (Sample Data)"
-        subtitle={`Showing ${filteredOrgs.length} matching sample organization${
-          filteredOrgs.length === 1 ? '' : 's'
+        title="Receiver Organizations"
+        subtitle={`Showing ${organizations.length} of ${pagination.total} receiver organization${
+          pagination.total === 1 ? '' : 's'
         }`}
         padding="none"
       >
-        {filteredOrgs.length === 0 ? (
+        {isLoading ? (
+          <div className="py-12">
+            <LoadingSpinner label="Loading receiver organizations..." />
+          </div>
+        ) : organizations.length === 0 ? (
           <div className="p-6">
             <EmptyState
               icon={<Building2 className="h-7 w-7 text-brand-primary" aria-hidden="true" />}
-              title="No sample organizations match your filters"
-              description="Adjust or reset the organization type, status, or verification filters to view sample organizations."
+              title="No organizations match your filters"
+              description="Try clearing the search query or adjusting the approval, type, and email filters."
               action={
-                <Button variant="secondary" size="sm" onClick={handleResetFilters}>
-                  Reset Filters
-                </Button>
+                hasActiveFilters && (
+                  <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+                    Reset Filters
+                  </Button>
+                )
               }
             />
           </div>
@@ -297,19 +397,28 @@ export default function OrganizationManagementPage() {
                 <thead>
                   <tr className="border-b border-brand-border bg-brand-cream/75 text-xs font-semibold text-brand-muted">
                     <th className="px-4 py-3.5">Organization Name</th>
-                    <th className="px-4 py-3.5">Organization Type</th>
+                    <th className="px-4 py-3.5">Type</th>
                     <th className="px-4 py-3.5">Contact Person</th>
                     <th className="px-4 py-3.5">Email</th>
-                    <th className="px-4 py-3.5">Location</th>
-                    <th className="px-4 py-3.5">Registration Date</th>
-                    <th className="px-4 py-3.5">Verification Status</th>
-                    <th className="px-4 py-3.5">Account Status</th>
+                    <th className="px-4 py-3.5">Registered</th>
+                    <th className="px-4 py-3.5">Email Verification</th>
+                    <th className="px-4 py-3.5">Org Approval</th>
+                    <th className="px-4 py-3.5">Account</th>
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-border bg-white">
-                  {paginatedOrgs.map((org) => {
-                    const status = org.accountStatus
+                  {organizations.map((org) => {
+                    const approvalStatus = org.organizationApprovalStatus || 'not_submitted'
+                    const approvalMeta = getOrgApprovalMeta(approvalStatus)
+                    const accountMeta = getUserAccountStatusMeta(org.accountStatus)
+                    const isSuspended = org.accountStatus === 'suspended'
+                    const canApprove =
+                      !isSuspended &&
+                      (approvalStatus === 'pending' || approvalStatus === 'rejected')
+                    const canReject =
+                      approvalStatus === 'pending' || approvalStatus === 'approved'
+
                     return (
                       <tr
                         key={org.id}
@@ -317,44 +426,42 @@ export default function OrganizationManagementPage() {
                       >
                         <td className="px-4 py-3.5">
                           <p className="font-semibold text-brand-text">
-                            {org.organizationName}
+                            {org.organizationName || 'Unnamed Organization'}
                           </p>
                           <p className="text-xs text-brand-muted">
-                            {org.beneficiaryCapacity}
+                            {org.address || 'No address provided'}
                           </p>
                         </td>
                         <td className="px-4 py-3.5">
                           <Badge variant="neutral" size="sm">
-                            {org.organizationType}
+                            {org.organizationType || 'N/A'}
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5 text-xs font-medium text-brand-text sm:text-sm">
-                          {org.contactPerson}
+                          {org.fullName}
                         </td>
                         <td className="px-4 py-3.5 text-xs text-brand-muted sm:text-sm">
                           {org.email}
                         </td>
-                        <td className="px-4 py-3.5 text-xs text-brand-muted sm:text-sm">
-                          {org.location}
-                        </td>
                         <td className="px-4 py-3.5 whitespace-nowrap text-xs text-brand-muted sm:text-sm">
-                          {org.registrationDate}
+                          {formatDateTimeLabel(org.createdAt)}
                         </td>
                         <td className="px-4 py-3.5">
                           <Badge
-                            variant={org.emailVerified ? 'primary' : 'warning'}
+                            variant={org.isEmailVerified ? 'primary' : 'warning'}
                             size="sm"
                           >
-                            {org.emailVerified ? 'Email Verified' : 'Email Pending'}
+                            {org.isEmailVerified ? 'Email Verified' : 'Email Pending'}
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5">
-                          <Badge
-                            variant={STATUS_BADGE_MAP[status] || 'neutral'}
-                            size="sm"
-                            dot
-                          >
-                            {status}
+                          <Badge variant={approvalMeta.tone} size="sm" dot>
+                            {approvalMeta.label}
+                          </Badge>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <Badge variant={accountMeta.tone} size="sm">
+                            {accountMeta.label}
                           </Badge>
                         </td>
                         <td className="px-4 py-3.5">
@@ -362,54 +469,67 @@ export default function OrganizationManagementPage() {
                             <Button
                               variant="ghost"
                               size="sm"
-                              aria-label={`View details for ${org.organizationName}`}
-                              title="View Details"
-                              onClick={() => setViewingOrg(org)}
+                              aria-label={`View details for ${org.organizationName || org.fullName}`}
+                              leftIcon={<Eye className="h-3.5 w-3.5" />}
+                              onClick={() => handleViewDetails(org)}
                             >
-                              <Eye className="h-4 w-4" aria-hidden="true" />
+                              View
                             </Button>
 
-                            {(status === 'Pending Review' || status === 'Rejected') && (
+                            {canApprove && (
                               <Button
-                                variant="secondary"
+                                variant="primary"
                                 size="sm"
                                 leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                                onClick={() => openActionModal(org, 'approve')}
+                                onClick={() => {
+                                  setActionError('')
+                                  setPendingAction({ organization: org, actionType: 'approve' })
+                                }}
                               >
                                 Approve
                               </Button>
                             )}
 
-                            {status === 'Pending Review' && (
+                            {canReject && (
                               <Button
                                 variant="outline"
                                 size="sm"
                                 leftIcon={<XCircle className="h-3.5 w-3.5 text-red-600" />}
-                                onClick={() => openActionModal(org, 'reject')}
+                                onClick={() => {
+                                  setActionError('')
+                                  setPendingAction({ organization: org, actionType: 'reject' })
+                                }}
                               >
                                 Reject
                               </Button>
                             )}
 
-                            {status === 'Approved' && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                leftIcon={<ShieldOff className="h-3.5 w-3.5 text-red-600" />}
-                                onClick={() => openActionModal(org, 'suspend')}
-                              >
-                                Suspend
-                              </Button>
-                            )}
-
-                            {status === 'Suspended' && (
+                            {isSuspended ? (
                               <Button
                                 variant="secondary"
                                 size="sm"
                                 leftIcon={<ShieldCheck className="h-3.5 w-3.5" />}
-                                onClick={() => openActionModal(org, 'reactivate')}
+                                onClick={() => {
+                                  setActionError('')
+                                  setPendingAction({
+                                    organization: org,
+                                    actionType: 'reactivate',
+                                  })
+                                }}
                               >
                                 Reactivate
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="danger"
+                                size="sm"
+                                leftIcon={<ShieldOff className="h-3.5 w-3.5" />}
+                                onClick={() => {
+                                  setActionError('')
+                                  setPendingAction({ organization: org, actionType: 'suspend' })
+                                }}
+                              >
+                                Suspend
                               </Button>
                             )}
                           </div>
@@ -421,78 +541,60 @@ export default function OrganizationManagementPage() {
               </table>
             </div>
 
-            {/* Pagination Footer */}
-            <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-xs text-brand-muted sm:text-sm">
-                Showing{' '}
-                <strong className="text-brand-text">
-                  {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, filteredOrgs.length)}
-                </strong>{' '}
-                of <strong className="text-brand-text">{filteredOrgs.length}</strong> sample
-                organizations
-              </p>
+            {pagination.totalPages > 1 && (
+              <div className="flex flex-col gap-3 border-t border-brand-border bg-brand-cream/40 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-xs text-brand-muted sm:text-sm">
+                  Page <strong className="text-brand-text">{pagination.page}</strong> of{' '}
+                  <strong className="text-brand-text">{pagination.totalPages}</strong> (
+                  {pagination.total} organizations)
+                </p>
 
-              <div className="flex items-center gap-1.5">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage <= 1}
-                  leftIcon={<ChevronLeft className="h-4 w-4" />}
-                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                >
-                  Previous
-                </Button>
-
-                {Array.from({ length: totalPages }, (_, idx) => idx + 1).map((pageNum) => (
-                  <button
-                    key={pageNum}
-                    type="button"
-                    aria-current={pageNum === safePage ? 'page' : undefined}
-                    onClick={() => setCurrentPage(pageNum)}
-                    className={`h-8 min-w-8 rounded-lg px-2.5 text-xs font-semibold transition-colors cursor-pointer ${
-                      pageNum === safePage
-                        ? 'bg-brand-primary text-white shadow-xs'
-                        : 'border border-brand-border bg-white text-brand-text hover:bg-brand-surface'
-                    }`}
+                <div className="flex items-center gap-1.5">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasPrevPage}
+                    leftIcon={<ChevronLeft className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   >
-                    {pageNum}
-                  </button>
-                ))}
-
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={safePage >= totalPages}
-                  rightIcon={<ChevronRight className="h-4 w-4" />}
-                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  Next
-                </Button>
+                    Previous
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!pagination.hasNextPage}
+                    rightIcon={<ChevronRight className="h-4 w-4" />}
+                    onClick={() => setCurrentPage((p) => p + 1)}
+                  >
+                    Next
+                  </Button>
+                </div>
               </div>
-            </div>
+            )}
           </>
         )}
       </Card>
 
-      {/* Organization Details Modal */}
       <OrganizationDetailsModal
         organization={viewingOrg}
         isOpen={Boolean(viewingOrg)}
         onClose={() => setViewingOrg(null)}
-        onTriggerAction={openActionModal}
+        onTriggerAction={(organization, actionType) => {
+          setActionError('')
+          setPendingAction({ organization, actionType })
+        }}
       />
 
-      {/* Approve / Reject / Suspend / Reactivate Confirmation Modal */}
       <OrganizationActionModal
-        key={
-          pendingAction
-            ? `${pendingAction.organization.id}-${pendingAction.actionType}`
-            : 'org-action-closed'
-        }
-        organization={pendingAction?.organization || null}
-        actionType={pendingAction?.actionType || null}
+        organization={pendingAction?.organization}
+        actionType={pendingAction?.actionType}
         isOpen={Boolean(pendingAction)}
-        onClose={() => setPendingAction(null)}
+        isSubmitting={actionSubmitting}
+        serverError={actionError}
+        onClose={() => {
+          setPendingAction(null)
+          setActionError('')
+        }}
         onConfirm={handleConfirmAction}
       />
     </div>

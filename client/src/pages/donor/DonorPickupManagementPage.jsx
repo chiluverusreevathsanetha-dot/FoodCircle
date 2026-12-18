@@ -16,6 +16,7 @@ import {
   PackageCheck,
   RefreshCw,
   Search,
+  Star,
   Truck,
   XCircle,
 } from 'lucide-react'
@@ -24,9 +25,11 @@ import {
   Button,
   Card,
   EmptyState,
+  HandoverReviewsSection,
   Input,
   LoadingSpinner,
   PageHeading,
+  ReviewModal,
   SchedulePickupModal,
   Select,
 } from '../../components/common'
@@ -37,6 +40,7 @@ import {
 import {
   confirmPickupHandover,
   fetchIncomingRequestsForDonor,
+  fetchMySubmittedReviews,
   fetchPickupById,
   fetchPickups,
   formatCategoryLabel,
@@ -89,6 +93,9 @@ export default function DonorPickupManagementPage() {
   const [actionNotice, setActionNotice] = useState('')
 
   const [detailsPickup, setDetailsPickup] = useState(null)
+  const [submittedReviewsMap, setSubmittedReviewsMap] = useState({})
+  const [reviewTarget, setReviewTarget] = useState(null)
+  const [reviewsRefreshKey, setReviewsRefreshKey] = useState(0)
   const [scheduleModal, setScheduleModal] = useState({
     request: null,
     submitting: false,
@@ -106,7 +113,7 @@ export default function DonorPickupManagementPage() {
     setIsLoading(true)
     setLoadError('')
     try {
-      const [pickupsRes, approvedReqRes] = await Promise.all([
+      const [pickupsRes, approvedReqRes, submittedRevRes] = await Promise.all([
         fetchPickups({
           page,
           limit: PAGE_LIMIT,
@@ -119,7 +126,19 @@ export default function DonorPickupManagementPage() {
           limit: 50,
           sort: 'newest',
         }),
+        fetchMySubmittedReviews({ page: 1, limit: 50 }).catch(() => null),
       ])
+
+      const nextReviewMap = {}
+      const submittedList = Array.isArray(submittedRevRes?.reviews)
+        ? submittedRevRes.reviews
+        : []
+      for (const rev of submittedList) {
+        if (rev?.requestId) {
+          nextReviewMap[rev.requestId] = rev
+        }
+      }
+      setSubmittedReviewsMap(nextReviewMap)
 
       const pickupList = Array.isArray(pickupsRes?.pickups)
         ? pickupsRes.pickups
@@ -572,6 +591,13 @@ export default function DonorPickupManagementPage() {
               const canCancel = ['scheduled', 'in_progress'].includes(
                 item.status,
               )
+              const existingReview = request.id
+                ? submittedReviewsMap[request.id] || null
+                : null
+              const canLeaveReview =
+                item.status === 'handed_over' &&
+                request.status === 'completed' &&
+                !existingReview
 
               return (
                 <Card
@@ -787,7 +813,39 @@ export default function DonorPickupManagementPage() {
                             Cancel Pickup
                           </Button>
                         )}
+
+                        {canLeaveReview && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            leftIcon={<Star className="h-3.5 w-3.5" />}
+                            onClick={() =>
+                              setReviewTarget({
+                                requestId: request.id,
+                                donationName: donation.foodName,
+                                counterpartName:
+                                  receiver.organizationName ||
+                                  receiver.fullName ||
+                                  'Receiving Organization',
+                              })
+                            }
+                          >
+                            Leave Review
+                          </Button>
+                        )}
+
+                        {existingReview && (
+                          <Badge variant="success" size="sm">
+                            Reviewed ({existingReview.rating}/5 ★)
+                          </Badge>
+                        )}
                       </div>
+
+                      {!isTerminal && (
+                        <p className="text-[11px] text-brand-muted">
+                          Review opens once two-party handover completes.
+                        </p>
+                      )}
                     </div>
                   </div>
                 </Card>
@@ -825,6 +883,27 @@ export default function DonorPickupManagementPage() {
           )}
         </>
       )}
+
+      {/* Handover Ratings & Reviews */}
+      <HandoverReviewsSection key={`donor-reviews-${reviewsRefreshKey}`} />
+
+      {/* Review Handover Modal */}
+      <ReviewModal
+        key={reviewTarget?.requestId || 'donor-review-modal'}
+        requestId={reviewTarget?.requestId || null}
+        donationName={reviewTarget?.donationName || ''}
+        counterpartName={reviewTarget?.counterpartName || ''}
+        role="donor"
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        onSubmitted={(res) => {
+          setActionNotice(
+            `Submitted ${res?.review?.rating || ''}/5 handover review for ${reviewTarget?.counterpartName || 'receiver'}.`,
+          )
+          setReviewsRefreshKey((k) => k + 1)
+          loadData()
+        }}
+      />
 
       {/* Pickup Details Modal */}
       <PickupDetailsModal

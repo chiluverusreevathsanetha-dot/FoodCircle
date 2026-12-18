@@ -303,7 +303,7 @@ export default function HomePage() {
                 <Button
                   variant="primary"
                   fullWidth
-                  onClick={() => navigate(`/donations/${item.id}`)}
+                  onClick={() => navigate('/receiver/discover')}
                 >
                   Request Donation
                 </Button>
