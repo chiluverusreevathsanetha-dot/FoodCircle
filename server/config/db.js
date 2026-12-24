@@ -1,12 +1,52 @@
 const mongoose = require('mongoose')
 
+const REQUIRED_PRODUCTION_DB_NAME = 'foodcircle_production'
+
 let listenersRegistered = false
 
 /**
- * Connects Mongoose to MongoDB Atlas using MONGODB_URI (or fallback MONGO_URI) from .env.
+ * Resolves and validates the target MongoDB database name.
+ * In production, MONGODB_DB_NAME must strictly equal "foodcircle_production".
+ * Outside production, an explicit MONGODB_DB_NAME is honored when set, while
+ * omitting it preserves existing URI-based development database behavior.
  */
-async function connectDatabase() {
-  const mongoUri = (process.env.MONGODB_URI || process.env.MONGO_URI || '').trim()
+function resolveDatabaseName(rawDbName, nodeEnv) {
+  const effectiveEnv =
+    nodeEnv === undefined ? process.env.NODE_ENV : nodeEnv
+  const effectiveDbName =
+    rawDbName === undefined ? process.env.MONGODB_DB_NAME : rawDbName
+  const trimmedDbName =
+    typeof effectiveDbName === 'string' ? effectiveDbName.trim() : ''
+
+  if (effectiveEnv === 'production') {
+    if (!trimmedDbName) {
+      throw new Error(
+        `Missing MONGODB_DB_NAME in production. Set MONGODB_DB_NAME=${REQUIRED_PRODUCTION_DB_NAME}.`,
+      )
+    }
+
+    if (trimmedDbName !== REQUIRED_PRODUCTION_DB_NAME) {
+      throw new Error(
+        `Invalid MONGODB_DB_NAME "${trimmedDbName}" in production. Production must use "${REQUIRED_PRODUCTION_DB_NAME}".`,
+      )
+    }
+
+    return REQUIRED_PRODUCTION_DB_NAME
+  }
+
+  return trimmedDbName || undefined
+}
+
+/**
+ * Connects Mongoose to MongoDB Atlas using MONGODB_URI (or fallback MONGO_URI) from .env
+ * and passes any resolved database name through Mongoose's dbName option.
+ */
+async function connectDatabase(options = {}) {
+  const client = options.mongooseClient || mongoose
+  const mongoUri =
+    typeof options.mongoUri === 'string'
+      ? options.mongoUri.trim()
+      : (process.env.MONGODB_URI || process.env.MONGO_URI || '').trim()
 
   if (!mongoUri) {
     throw new Error(
@@ -14,23 +54,46 @@ async function connectDatabase() {
     )
   }
 
-  if (!listenersRegistered) {
+  const effectiveEnv =
+    options.nodeEnv === undefined ? process.env.NODE_ENV : options.nodeEnv
+  const targetDbName = resolveDatabaseName(options.dbName, effectiveEnv)
+
+  if (client === mongoose && !listenersRegistered && client.connection?.on) {
     listenersRegistered = true
-    mongoose.connection.on('error', (err) => {
+    client.connection.on('error', (err) => {
       console.error('MongoDB runtime connection error:', err.message)
     })
-    mongoose.connection.on('disconnected', () => {
+    client.connection.on('disconnected', () => {
       console.warn('MongoDB connection disconnected.')
     })
   }
 
+  const connectOptions = {
+    serverSelectionTimeoutMS: 10000,
+  }
+
+  if (targetDbName) {
+    connectOptions.dbName = targetDbName
+  }
+
   try {
-    const conn = await mongoose.connect(mongoUri, {
-      serverSelectionTimeoutMS: 10000,
-    })
+    const conn = await client.connect(mongoUri, connectOptions)
+    const connectedDbName = conn?.connection?.name
+
+    if (
+      effectiveEnv === 'production' &&
+      connectedDbName !== REQUIRED_PRODUCTION_DB_NAME
+    ) {
+      if (typeof client.disconnect === 'function') {
+        await client.disconnect().catch(() => {})
+      }
+      throw new Error(
+        `Connected to unexpected MongoDB database "${connectedDbName || 'unknown'}" in production. Expected "${REQUIRED_PRODUCTION_DB_NAME}".`,
+      )
+    }
 
     console.log(
-      `MongoDB Atlas connected successfully (host: ${conn.connection.host}, database: ${conn.connection.name})`,
+      `MongoDB Atlas connected successfully (host: ${conn.connection.host}, database: ${connectedDbName})`,
     )
     return conn
   } catch (error) {
@@ -44,5 +107,7 @@ async function connectDatabase() {
 }
 
 module.exports = {
+  REQUIRED_PRODUCTION_DB_NAME,
+  resolveDatabaseName,
   connectDatabase,
 }
